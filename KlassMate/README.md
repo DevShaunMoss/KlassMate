@@ -1,56 +1,40 @@
-# Welcome to your Expo app 👋
+# KlassMate
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+KlassMate is a learner app for Zambian Form 1 Mathematics. Learners read sample notes, review a summary, answer a quiz, and track lesson progress. During the pilot, mobile money payments are confirmed by a person and access is activated manually in Supabase.
 
-## Get started
+## Setup
 
-1. Install dependencies
+1. Install Node.js 22.13 or newer and npm.
+2. Create a Supabase project. In its API settings, copy the project URL and publishable key.
+3. Copy .env.example to .env and set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY. The .env file is ignored by Git.
+4. Apply the new migration at supabase/migrations/20261112000000_learner_experience.sql to the Supabase project.
+5. In the Supabase dashboard SQL Editor, run the migration file first, then run supabase/seed.sql to load the clearly marked sample Fractions topic.
+6. Enable Email sign-in in the Supabase project's Authentication settings. Learners can create an account in the app; if email confirmation is enabled, they must confirm the address before signing in.
+7. Install app dependencies with npm install.
+8. Start the app with npx expo start.
 
-   ```bash
-   npm install
-   ```
+The data layer is in src/lib/queries.ts. Routes live under src/app/. The database migration creates the learner tables, policies, progress view, and answer submission function; it assumes Supabase Auth's auth.users table is available.
 
-2. Start the app
+After confirming a pilot payment, manually activate the learner in the Supabase SQL Editor using their Auth user ID:
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```sql
+insert into public.subscriptions (user_id, status, plan_name, active_until)
+values ('<AUTH_USER_ID>', 'active', 'Pilot', null)
+on conflict (user_id) do update set
+  status = 'active',
+  plan_name = 'Pilot',
+  active_until = null,
+  updated_at = now();
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Checks
 
-### Other setup steps
+- npx tsc --noEmit
+- npx expo lint
+- npm run test:unit
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+The quiz score and weak-question selection helpers have unit tests.
 
-## Learn more
+## Sample content
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Every seeded topic, lesson title, note, summary, question, answer choice, and worked solution starts with [SAMPLE]. Replace these placeholders with reviewed Form 1 Mathematics content before a public launch.
