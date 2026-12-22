@@ -17,10 +17,22 @@ create table private.lesson_content_revisions (
 );
 revoke all on private.lesson_content_revisions from public,anon,authenticated;
 
+-- Installation state is independent of editable catalogue rows and source metadata.
+-- A new content release must use a new version and an explicit forward migration.
+create table private.content_installations (
+  version text primary key, installed_at timestamptz not null default now()
+);
+revoke all on private.content_installations from public,anon,authenticated;
+
 create or replace function private.install_form1_pilot_content() returns void
 language plpgsql security definer set search_path='' as $install$
 declare item jsonb; question jsonb; v_subject uuid; v_topic uuid; v_lesson uuid; v_question uuid; n integer;
 begin
+-- Claim the version atomically. Concurrent seed calls wait for this transaction;
+-- an installation failure rolls back the claim along with all content changes.
+insert into private.content_installations(version) values('form1-pilot-v1')
+on conflict(version) do nothing;
+if not found then return; end if;
 for item in select * from jsonb_array_elements($content$${JSON.stringify(lessons)}$content$::jsonb) loop
   insert into public.subjects(code,title) values(item->>'code',item->>'subject')
   on conflict(code) do update set title=excluded.title returning id into v_subject;

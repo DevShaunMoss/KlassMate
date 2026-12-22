@@ -72,6 +72,52 @@ test('fresh install: five subjects, source mappings, free lessons and idempotent
   } finally { await db.close(); }
 });
 
+test('seed reruns preserve editor content, publication, access and question membership across all five subjects', async () => {
+  const db=await database();
+  try {
+    await apply(db);
+    const lessons=(await db.query('select lesson_id from public.lesson_sources order by lesson_id')).rows;
+    for (const {lesson_id} of lessons) {
+      await db.query("update public.lesson_content set notes_md='Edited notes',summary_md='Edited summary' where lesson_id=$1",[lesson_id]);
+      await db.query("update public.lessons set title='Edited lesson',is_free=false,published=false where id=$1",[lesson_id]);
+      await db.query("update public.topics set title=title||' edited',description='Edited description',published=false where id=(select topic_id from public.lessons where id=$1)",[lesson_id]);
+      await db.query("update public.questions set included_in_quiz=false,published=false where lesson_id=$1 and included_in_quiz",[lesson_id]);
+      await db.query(`insert into public.questions(lesson_id,question_number,prompt_md,option_a,option_b,option_c,option_d,learning_objective,published,included_in_quiz)
+        values($1,999,'Editor question','A','B','C','D','Editor objective',true,true)`,[lesson_id]);
+    }
+    await db.exec("update public.subjects set title=title||' edited'; update public.lesson_sources set pages='Editor source correction'");
+    const snapshot=async()=> {
+      const result={};
+      for (const table of ['subjects','topics','lessons','lesson_content','questions','lesson_sources']) {
+        result[table]=(await db.query(`select to_jsonb(t) row from public.${table} t order by to_jsonb(t)::text`)).rows;
+      }
+      return result;
+    };
+    const before=await snapshot();
+    await db.exec(seed); await db.exec(seed);
+    assert.deepEqual(await snapshot(),before,'no catalogue fields, timestamps or new questions change on rerun');
+    assert.equal(await scalar(db,"select count(*)::integer from public.questions where prompt_md='Editor question' and included_in_quiz and published"),5);
+    assert.equal(await scalar(db,'select count(*)::integer from private.content_installations'),1);
+  } finally { await db.close(); }
+});
+
+test('installation failure rolls back its version marker and allows a complete retry', async () => {
+  const db=await database();
+  try {
+    await apply(db,migrations.slice(0,-1));
+    // Install the function without invoking it, then force a failure mid-install.
+    await db.exec(sql(migrations.at(-1)).replace('select private.install_form1_pilot_content();',''));
+    await db.exec("alter table public.subjects add constraint reject_physics check(code<>'PHY')");
+    await assert.rejects(db.exec(seed),/reject_physics/);
+    assert.equal(await scalar(db,'select count(*)::integer from private.content_installations'),0);
+    assert.equal(await scalar(db,'select count(*)::integer from public.lesson_sources'),0);
+    await db.exec('alter table public.subjects drop constraint reject_physics');
+    await db.exec(seed);
+    assert.equal(await scalar(db,'select count(*)::integer from public.lesson_sources'),5);
+    assert.equal(await scalar(db,'select count(*)::integer from private.content_installations'),1);
+  } finally { await db.close(); }
+});
+
 test('recorded-answer journey: abandon, resume, complete, retry, reconnect and learner/subject isolation', async () => {
   let db=await database();
   try {
