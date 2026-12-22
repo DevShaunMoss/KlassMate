@@ -1,3 +1,5 @@
+> Historical implementation notes. The five-subject implementation is now the official KlassMate MVP. Current deployment and database safety instructions are in [MVP-OPERATIONS.md](MVP-OPERATIONS.md). Separate-pilot rollout instructions below are superseded.
+
 # Form 1 five-subject pilot review
 
 Scope: KlassMate app only. Section 5 (Legacy link, referral tracking and Legacy deployment) is excluded at the user's direction. No production database or deployment was changed.

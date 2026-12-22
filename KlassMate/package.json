@@ -52,7 +52,8 @@
     "content:check": "node scripts/generate-pilot-content.mjs --check",
     "test:database": "node --test supabase/pilot-database.test.mjs",
     "check": "npm run content:check && npm run typecheck && npm run lint && npm run test:unit && npm run test:database",
-    "test:unit": "node --experimental-strip-types --test src/lib/quiz-logic.test.mjs src/lib/auth-logic.test.mjs src/lib/learner-logic.test.mjs src/lib/math-renderer.test.mjs src/lib/product-scope.test.mjs src/lib/content-preview.test.mjs supabase/seed-content.test.mjs supabase/content-preview-migration.test.mjs supabase/finish-quiz-migration.test.mjs supabase/form1-integers-migration.test.mjs supabase/functions/username-login/request-logic.test.mjs scripts/pilot-config.test.cjs"
+    "test:unit": "node --experimental-strip-types --test src/lib/quiz-logic.test.mjs src/lib/auth-logic.test.mjs src/lib/learner-logic.test.mjs src/lib/math-renderer.test.mjs src/lib/product-scope.test.mjs src/lib/content-preview.test.mjs supabase/seed-content.test.mjs supabase/content-preview-migration.test.mjs supabase/finish-quiz-migration.test.mjs supabase/form1-integers-migration.test.mjs supabase/functions/username-login/request-logic.test.mjs scripts/release-config.test.cjs",
+    "eas-build-post-install": "node scripts/validate-release-env.cjs"
   },
   "private": true
 }

@@ -12,9 +12,8 @@
       "distribution": "internal",
       "developmentClient": false,
       "environment": "preview",
-      "channel": "pilot-preview",
+      "channel": "preview",
       "env": {
-        "APP_VARIANT": "pilot",
         "EXPO_NO_DOTENV": "1"
       },
       "android": {

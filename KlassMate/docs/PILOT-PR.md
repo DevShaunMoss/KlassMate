@@ -1,3 +1,5 @@
+> Historical implementation notes. The five-subject implementation is now the official KlassMate MVP. Current deployment and database safety instructions are in [MVP-OPERATIONS.md](MVP-OPERATIONS.md). Separate-pilot rollout instructions below are superseded.
+
 ## Form 1 five-subject learner pilot
 
 Learners can select Mathematics, Physics, Biology, Chemistry or Civic Education, study a free opening lesson, finish its quiz, review objective-based feedback, retry exactly the missed questions and reopen their saved results. Starting or abandoning a quiz leaves the lesson in progress; completion and assessment performance are shown separately.
