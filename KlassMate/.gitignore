@@ -45,3 +45,7 @@ example
 .env
 .env.*
 !.env.example
+
+# Local tool output and linked-project metadata
+tmp/
+supabase/.temp/

@@ -1,11 +1,14 @@
 import { useEffect } from 'react';
 import { router } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { LoadingState } from '@/components/learner/data-states';
 import { Screen } from '@/components/learner/screen';
+import { getLearnerProfile, getTopics } from '@/lib/queries';
 import { getOptionalSupabase } from '@/lib/supabase';
 
 export default function EntryScreen() {
+  const queryClient = useQueryClient();
   useEffect(() => {
     let active = true;
     const client = getOptionalSupabase();
@@ -21,7 +24,16 @@ export default function EntryScreen() {
       if (!active) {
         return;
       }
-      router.replace(error || !data.session ? '/auth' : '/(tabs)');
+      if (error || !data.session) {
+        router.replace('/auth');
+        return;
+      }
+      return Promise.all([
+        queryClient.fetchQuery({ queryKey: ['learner-profile'], queryFn: getLearnerProfile }),
+        queryClient.fetchQuery({ queryKey: ['topics'], queryFn: getTopics }),
+      ]).catch(() => undefined).then(() => {
+        if (active) router.replace('/(tabs)');
+      });
     }).catch(() => {
       if (active) {
         router.replace('/auth');
@@ -31,7 +43,7 @@ export default function EntryScreen() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [queryClient]);
 
   return (
     <Screen>

@@ -25,7 +25,7 @@ export function ProgressBar({ value, label, showPercent = true }: ProgressBarPro
           style={[
             styles.fill,
             {
-              backgroundColor: theme.text,
+              backgroundColor: theme.primary,
               width: boundedValue + '%',
             },
           ]}

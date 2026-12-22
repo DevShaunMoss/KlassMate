@@ -9,6 +9,7 @@
     "@tanstack/react-query": "^5.107.1",
     "expo": "~58.0.24",
     "expo-constants": "~58.0.16",
+    "expo-dev-client": "~58.0.22",
     "expo-device": "~58.0.5",
     "expo-font": "~58.0.12",
     "expo-glass-effect": "~58.0.5",
@@ -32,10 +33,11 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/react": "~19.3.0",
-    "typescript": "~6.0.3",
     "eslint": "^9.39.0",
-    "eslint-config-expo": "~58.0.4"
+    "eslint-config-expo": "~58.0.4",
+    "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start",
@@ -44,7 +46,12 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test:unit": "node --experimental-strip-types --test src/lib/quiz-logic.test.mjs"
+    "typecheck": "tsc --noEmit",
+    "content:generate": "node scripts/generate-pilot-content.mjs",
+    "content:check": "node scripts/generate-pilot-content.mjs --check",
+    "test:database": "node --test supabase/pilot-database.test.mjs",
+    "check": "npm run content:check && npm run typecheck && npm run lint && npm run test:unit && npm run test:database",
+    "test:unit": "node --experimental-strip-types --test src/lib/quiz-logic.test.mjs src/lib/auth-logic.test.mjs src/lib/learner-logic.test.mjs src/lib/math-renderer.test.mjs src/lib/product-scope.test.mjs src/lib/content-preview.test.mjs supabase/seed-content.test.mjs supabase/content-preview-migration.test.mjs supabase/finish-quiz-migration.test.mjs supabase/form1-integers-migration.test.mjs supabase/functions/username-login/request-logic.test.mjs"
   },
   "private": true
 }

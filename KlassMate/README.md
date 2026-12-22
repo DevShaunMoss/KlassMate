@@ -1,23 +1,39 @@
 # KlassMate
 
-KlassMate is a learner app for Zambian Form 1 Mathematics. Learners read sample notes, review a summary, answer a quiz, and track lesson progress. During the pilot, mobile money payments are confirmed by a person and access is activated manually in Supabase.
+KlassMate is an Expo learner app for Zambia's curriculum. The Form 1 pilot covers Mathematics, Physics, Biology, Chemistry and Civic Education. Each subject has a free opening lesson and lesson-scoped quiz. Completion, full-quiz results and missed-question retries are recorded separately.
 
-## Setup
+See [Pilot review and learner test script](docs/PILOT-REVIEW.md) for the five Ministry sources, migration rollout order, historical-data handling, verification limits and moderated learner tasks.
 
-1. Install Node.js 22.13 or newer and npm.
-2. Create a Supabase project. In its API settings, copy the project URL and publishable key.
-3. Copy .env.example to .env and set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY. The .env file is ignored by Git.
-4. Apply the new migration at supabase/migrations/20261112000000_learner_experience.sql to the Supabase project.
-5. In the Supabase dashboard SQL Editor, run the migration file first, then run supabase/seed.sql to load the clearly marked sample Fractions topic.
-6. Enable Email sign-in in the Supabase project's Authentication settings. Learners can create an account in the app; if email confirmation is enabled, they must confirm the address before signing in.
-7. Install app dependencies with npm install.
-8. Start the app with npx expo start.
+## Local setup
 
-The data layer is in src/lib/queries.ts. Routes live under src/app/. The database migration creates the learner tables, policies, progress view, and answer submission function; it assumes Supabase Auth's auth.users table is available.
+1. Install Node.js 22 or newer and npm.
+2. Create a new Supabase project.
+3. Copy .env.example to .env and set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY. These are the app's public connection values; never put a service-role or secret key in the app environment.
+4. For a new development database, apply every SQL file in supabase/migrations in timestamp order, then run supabase/seed.sql. For an existing database, follow the upgrade notes in docs/PILOT-REVIEW.md first. The app does not apply migrations itself.
+5. In Supabase Authentication settings, enable email and password sign-in. KlassMate uses email as the sign-in credential; username and education level are saved as user metadata and the signup trigger creates the learner profile.
+6. If email confirmation is enabled, configure email delivery and the allowed confirmation redirect for the app. With confirmation disabled, registration can create a session immediately. See [Supabase email and password authentication](https://supabase.com/docs/guides/auth/passwords) for provider setup.
+7. The current app does not call the `username-login` Edge Function. If it is already deployed, leave it in place; older app versions that sign in by username may still depend on it. No function deployment or secret change is needed for email sign-in.
 
-After confirming a pilot payment, manually activate the learner in the Supabase SQL Editor using their Auth user ID:
+8. Install dependencies and start the app:
 
-```sql
+   ~~~sh
+   npm install
+   npx expo start
+   ~~~
+
+The root .env.example contains only the two public app variables. `supabase/functions/.env.example` documents the private rate-limit secret used by the retained username-login function; set it using Supabase secrets rather than copying it into the app's .env.
+
+## Curriculum and learner data
+
+The schema represents education level → subject → topic → lesson → lesson content/questions. The app pilot is Form 1; published subjects are discovered from content rows. Existing levels and records are preserved. All five opening lessons are free, while other lessons retain their existing access rules.
+
+Question answer keys are in a private schema and are not returned by ordinary question queries. The server-side submit_answer RPC checks an answer for a question assigned to the learner's active quiz. finish_quiz_attempt requires every assigned question to be answered, stores the result, and records lesson completion only for a completed regular quiz. Retrying missed questions creates a separate assessment attempt and does not duplicate lesson completion.
+
+Completion and activity rows snapshot the grade/form, subject, and topic. Changing a learner's current level does not delete prior progress or quiz attempts.
+
+After confirming pilot access, an administrator may activate a learner using the Auth user ID:
+
+~~~sql
 insert into public.subscriptions (user_id, status, plan_name, active_until)
 values ('<AUTH_USER_ID>', 'active', 'Pilot', null)
 on conflict (user_id) do update set
@@ -25,16 +41,24 @@ on conflict (user_id) do update set
   plan_name = 'Pilot',
   active_until = null,
   updated_at = now();
-```
+~~~
+
+No payment gateway is connected. The Account screen reports the subscription state and points learners to their KlassMate administrator.
 
 ## Checks
 
-- npx tsc --noEmit
-- npx expo lint
-- npm run test:unit
+Run from this folder:
 
-The quiz score and weak-question selection helpers have unit tests.
+~~~sh
+npx tsc --noEmit
+npx expo lint
+npm run test:unit
+~~~
+
+Run `npm run check` for generated-content consistency, typecheck, lint, unit tests and executable database regressions. `npm run test:database` exercises fresh installs, upgrades, all five quizzes, saved results, retries, privacy and seed idempotency using PostgreSQL through PGlite. `npx expo export --platform web --output-dir tmp/pilot-web` checks web bundling.
+
+Supabase migrations and the Edge Function require separate Supabase tooling. Apply the migration and seed manually to a development project first; this repository's checks do not contact or modify a remote project.
 
 ## Sample content
 
-Every seeded topic, lesson title, note, summary, question, answer choice, and worked solution starts with [SAMPLE]. Replace these placeholders with reviewed Form 1 Mathematics content before a public launch.
+The explicitly labelled [SAMPLE] Fractions unit is unpublished by migration. Its historical records remain intact; the fresh seed cannot republish it. The five opening lessons are original curriculum-aligned content, pending teacher review and moderated learner testing before release.

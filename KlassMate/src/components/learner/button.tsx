@@ -31,16 +31,16 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        variant === 'primary' && [styles.primary, { backgroundColor: theme.text }],
-        variant === 'secondary' && [styles.secondary, { backgroundColor: theme.backgroundElement }],
+        variant === 'primary' && [styles.primary, { backgroundColor: disabled ? theme.backgroundSelected : theme.primary }],
+        variant === 'secondary' && [styles.secondary, { backgroundColor: theme.backgroundElement, borderColor: theme.border }],
         variant === 'link' && styles.link,
         pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
       ]}>
       <ThemedText
         type="smallBold"
-        themeColor={variant === 'primary' ? 'background' : 'text'}
-        style={variant === 'link' ? styles.linkText : styles.label}>
+        themeColor={variant === 'primary' ? (disabled ? 'textSecondary' : 'background') : 'text'}
+        style={variant === 'link' ? [styles.linkText, { color: theme.primary }] : styles.label}>
         {children}
       </ThemedText>
     </Pressable>
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
   },
   primary: {},
-  secondary: {},
+  secondary: { borderWidth: 1 },
   link: {
     alignSelf: 'flex-start',
     paddingHorizontal: Spacing.one,
