@@ -1,0 +1,39 @@
+name: Publish pilot preview update
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pilot-preview-update
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/codex/form1-five-subject-pilot'
+    runs-on: ubuntu-latest
+    environment: pilot-preview
+    defaults:
+      run:
+        working-directory: KlassMate
+    env:
+      APP_VARIANT: pilot
+      EXPO_NO_DOTENV: '1'
+      PILOT_SUPABASE_PROJECT_REF: ${{ vars.PILOT_SUPABASE_PROJECT_REF }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: KlassMate/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - name: Validate pilot configuration
+        run: npx expo config --type public > /dev/null
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: 28.5.0
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Publish Android update to isolated channel
+        run: eas update --channel pilot-preview --platform android --environment preview --message "Pilot ${GITHUB_SHA}" --non-interactive
