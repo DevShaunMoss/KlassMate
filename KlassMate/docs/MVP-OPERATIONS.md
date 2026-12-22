@@ -35,3 +35,5 @@ Local database tests use PGlite with simulated Supabase identity. They do not es
 ## Latest validation and release status
 
 On 22 December 2026, `npm run check` passed content validation, TypeScript, lint, 36 unit tests and five database tests. Expo Doctor passed 20/20, Android Hermes export succeeded, and `git diff --check` passed. The authenticated EAS CLI created the official `preview` channel/branch and configured both public Supabase variables in the preview environment. The current Free allowance shows 1 of 15 Android builds used. No new APK was started because hosted database compatibility remains blocked. Existing signing credentials were not modified. No database migrations, Google Play submissions, paid operations or main-branch merges were performed.
+
+Native PostgreSQL investigation: see [NATIVE-BACKUP-CHECKPOINT.md](NATIVE-BACKUP-CHECKPOINT.md). Trusted 17.12 client/server tools now run locally, but the CLI-generated pooler credentials failed and the direct endpoint could not resolve through libpq. Secure interactive backup tooling is available. A full backup and compatible restore are still unverified, so the release gate remains closed.
