@@ -28,7 +28,7 @@ From `KlassMate/`, validate a backup with:
 
 The EAS `preview` profile creates a standalone internal APK using the official identity, `preview` environment and `preview` update channel. Only `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` belong in the app environment. Release validation requires the official backend and a publishable key. Never package an administrative key.
 
-Both public variables are configured in EAS preview. GitHub environment `preview` is restricted to `main` and contains the same variables plus an account-scoped Expo token with VIEW/PUBLISH permissions. The token expires on **23 March 2027**; rotate its environment secret before then. Its value was transferred directly into GitHub's encrypted secret storage.
+Both public variables are configured in EAS preview. GitHub environment `preview` is restricted to `main` and contains the same variables plus an account-scoped Expo token with VIEW/RUN/PUBLISH permissions. RUN is required to read the EAS preview environment; the token was tested for that access. It expires on **23 March 2027**; rotate its environment secret before then. Its value was transferred directly into GitHub's encrypted secret storage.
 
 `Validate KlassMate MVP` runs checks for pull requests and main changes. `Publish KlassMate preview update` is manual and main-only; it runs checks before publishing an Android update. In GitHub Actions choose that workflow, Run workflow, main. It does not migrate the database or start a paid build.
 
@@ -37,6 +37,8 @@ Before building, verify free allowance using `npx eas-cli@28.5.0 account:usage s
 ```sh
 npx eas-cli@28.5.0 build --platform android --profile preview --freeze-credentials
 ```
+
+Repository-root `.easignore` excludes local tools, dependencies, environment files, backups and database/review material from upload. Inspect any changed upload rules using `eas build:inspect --platform android --profile preview --stage archive --output <new-local-directory>` before submitting a build.
 
 Do not replace signing credentials, purchase credits, upgrade the account or submit to Google Play. Monitor until FINISHED, then use the build's installation page. The [official Expo builds page](https://expo.dev/accounts/shaunmosss/projects/KlassMate/builds) lists release artifacts.
 

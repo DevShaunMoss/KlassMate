@@ -1,0 +1,40 @@
+# Repository-root upload rules for the KlassMate app in this monorepo.
+# EAS uses this file instead of every .gitignore file.
+.git
+node_modules/
+.npm-cache/
+.expo/
+tmp/
+dist/
+web-build/
+web-builds/
+expo-env.d.ts
+.kotlin/
+.DS_Store
+.metro-health-check*
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+*.dump
+*.bak
+*.tsbuildinfo
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.env
+.env.*
+!.env.example
+example
+/KlassMate/android/
+/KlassMate/ios/
+
+# Local backend metadata, curriculum SQL and review material are not APK inputs.
+/supabase/
+/KlassMate/supabase/
+/KlassMate/docs/
+/UI Design/
+/.github/
