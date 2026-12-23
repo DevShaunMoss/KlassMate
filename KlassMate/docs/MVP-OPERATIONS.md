@@ -1,39 +1,60 @@
 # KlassMate MVP operations
 
-This is the official five-subject Form 1 MVP, using the existing KlassMate application and database. Historical filenames and SQL installation version identifiers containing `pilot` remain stable to preserve migration history and regression coverage; they do not represent another application.
+The five-subject Form 1 MVP uses the existing official application and database. Historical filenames and SQL installation identifiers containing `pilot` remain stable migration identifiers.
 
-## Verified identities
+## Official identities
 
-- Supabase: `KlassMate`, reference `uccycvuumjhfrxfnvyzo`, organization `Klassmate` (`rcawdksdbrhpmxiciaot`), verified through the authenticated CLI. KlassMate Legacy is excluded.
+- Supabase: `KlassMate`, project `uccycvuumjhfrxfnvyzo`, organization `Klassmate` (`rcawdksdbrhpmxiciaot`). KlassMate Legacy is excluded.
 - Expo: `@shaunmosss/KlassMate`, project `42ae4415-7f36-47b8-b820-4f1d6c69fba4`.
-- Android package: `com.shaunmosss.KlassMate`; name KlassMate; scheme `klassmate`. Existing icons and splash assets are retained. Signing credentials must be reused.
+- Android package `com.shaunmosss.KlassMate`, name KlassMate, scheme `klassmate`. Reuse existing signing credentials, icons and splash assets.
 
-## Database safety checkpoint
+## Database deployment
 
-Read-only inspection on 22 December 2026 found 1 auth account, 4 quiz attempts, 21 quiz answers, 5 lessons and 28 questions. No learner data was changed. The remote ledger contains only `20261211164257` (`fix_finish_quiz_attempt_learner_id_ambiguity`), while the repository has eight migrations. The dry run stopped with `DbPushMissingLocalError`. Do not mark that migration reverted or replay the foundation against this existing schema.
+The official database was upgraded and verified on 23 December 2026; see [deployment evidence](DEPLOYMENT-2026-12-23.md). The existing backup was restored into a temporary local Linux PostgreSQL 17 environment with the real Supabase Vault 0.3.1 extension. All 57 table fingerprints, 883 application schema/permission entries, 16 roles and 25 memberships matched before migration.
 
-The schema backup attempt failed because neither Docker nor Podman is available. No verified database backup exists from this task. Consequently hosted migrations and main integration are blocked. Before proceeding: provide Docker Desktop/Podman or a supported PostgreSQL 17 dump tool; take a protected complete logical backup including auth/public/private data and migration history; verify a local restore; compare the actual schema and stored remote migration with the repository; create and rehearse an explicit forward upgrade against that restored database. Compare account, answer, attempt and content IDs/counts and editor settings before/after. Never reset the hosted database or disable RLS. Keep backups outside Git and restrict filesystem access. The ignored `tmp/mvp-review/` contains schema metadata and diagnostics, not a complete backup.
+The exact guarded forward transaction was rehearsed locally, including rejection of a deliberately wrong schema signature. It preserves existing accounts and assessment history, archives the original Numbers notes, adds content and removes unsafe learner table privileges. The hosted post-upgrade schema matches the rehearsal. Hosted signup/sign-in, all five quizzes, retries, refresh, sign-out/sign-in persistence and learner isolation passed. Only the two temporary test learners were removed.
 
-## Android build and updates
+The recovered `20261211164257` migration is now the canonical repository finish-quiz repair. Its hosted ledger entry was preserved. The absent historical `20261112` and `20261113` baseline ledger entries were not fabricated or repaired. **Do not run `supabase db push --include-all`, reset the official database, or replay the original foundation against it.** Fresh-install migrations and the official project's actual execution history have different baselines. Future changes require another verified backup and an explicit reviewed forward migration.
 
-The `preview` EAS profile produces a standalone internal APK, using the official identity, EAS preview environment and `preview` update channel. No separate app variant or database-reference environment variable is required. Set only `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in EAS preview to the official project's public settings. Never use a service-role key. Release builds validate these settings after dependency installation. No Google Play submission is configured by this workflow.
+From `KlassMate/`, validate a backup with:
 
-After database safety and compatibility have passed, verify the current free allowance and run `npx eas-cli@28.5.0 build --platform android --profile preview --freeze-credentials`. Monitor it to completion. Do not replace signing credentials, upgrade the account or purchase credits. The installation URL is available only after a successful build.
+```powershell
+./scripts/verify-database-backup.ps1 -PostgresBin <PostgreSQL-17-bin> -BackupDirectory <protected-backup-directory>
+```
 
-The manual `.github/workflows/preview-update.yml` publishes Android updates from `main` only. Create GitHub environment `preview`, restrict it to main, store `EXPO_TOKEN` in its Secrets through the secure UI, and add variables with the two public Supabase settings. Configure the same settings in EAS preview. This workflow becomes available after safe integration into main; do not merge while database safety is blocked. It runs the complete checks and validates the official backend before publishing. It never runs on each commit. In Actions, choose Publish KlassMate preview update, Run workflow, main.
+`database-snapshot.sql`, `database-schema-signature.sql` and `database-roles.sql` are read-only comparison queries; they return fingerprints or metadata, never learner values or password hashes. `prepare-official-upgrade.mjs` prepares this release's transaction for its exact pre-upgrade schema and refuses replay against the deployed MVP. `verify-restored-mvp.sql` runs only in a local database named `klassmate_rehearsal` and rolls back its fixtures. `verify-hosted-mvp.mjs --run` explicitly creates and removes two temporary learners in the official project, keeping administrative credentials in memory. Never schedule it or invoke it automatically from CI.
 
-The fingerprint runtime policy prevents incompatible updates from loading. Compatible JS/assets download on launch and are normally used on a subsequent restart. Changes to native dependencies, Expo/React Native, permissions, native plugins or app identity require a new APK. Database updates remain separately reviewed operations.
+## APK and updates
 
-## Phone installation and acceptance checks
+The EAS `preview` profile creates a standalone internal APK using the official identity, `preview` environment and `preview` update channel. Only `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` belong in the app environment. Release validation requires the official backend and a publishable key. Never package an administrative key.
 
-Open the completed build's installation link on Android, download the APK, allow installation from your browser when prompted, and install KlassMate. Existing installations require the same signing key. Open the launcher icon; Expo Go, Metro and a running computer are unnecessary. Internet is required for the hosted service.
+Both public variables are configured in EAS preview. GitHub environment `preview` is restricted to `main` and contains the same variables plus an account-scoped Expo token with VIEW/PUBLISH permissions. The token expires on **23 March 2027**; rotate its environment secret before then. Its value was transferred directly into GitHub's encrypted secret storage.
 
-Create an account, confirm email if required, then sign in and choose Form 1. For each of Mathematics, Physics, Biology, Chemistry and Civic Education: open its published free opening lesson, read objectives/content, start its four-question quiz, leave and resume, deliberately miss one question, finish and inspect feedback, retry missed questions, and check the full versus retry scores. Starting alone must not mark completion. Close/reopen and sign out/in to verify progress persists. Use a second learner to verify isolation. Check keyboard, back navigation and scrolling on the phone. Genuine Numbers/Integers content and retired sample history must remain preserved.
+`Validate KlassMate MVP` runs checks for pull requests and main changes. `Publish KlassMate preview update` is manual and main-only; it runs checks before publishing an Android update. In GitHub Actions choose that workflow, Run workflow, main. It does not migrate the database or start a paid build.
 
-Local database tests use PGlite with simulated Supabase identity. They do not establish hosted Auth or device correctness. Until the database upgrade is verified, a build alone is not a working MVP release.
+Before building, verify free allowance using `npx eas-cli@28.5.0 account:usage shaunmosss --json`. On 23 December, 1 of 15 free Android builds had been used before this release. Build with:
 
-## Latest validation and release status
+```sh
+npx eas-cli@28.5.0 build --platform android --profile preview --freeze-credentials
+```
 
-On 22 December 2026, `npm run check` passed content validation, TypeScript, lint, 36 unit tests and five database tests. Expo Doctor passed 20/20, Android Hermes export succeeded, and `git diff --check` passed. The authenticated EAS CLI created the official `preview` channel/branch and configured both public Supabase variables in the preview environment. The current Free allowance shows 1 of 15 Android builds used. No new APK was started because hosted database compatibility remains blocked. Existing signing credentials were not modified. No database migrations, Google Play submissions, paid operations or main-branch merges were performed.
+Do not replace signing credentials, purchase credits, upgrade the account or submit to Google Play. Monitor until FINISHED, then use the build's installation page. The [official Expo builds page](https://expo.dev/accounts/shaunmosss/projects/KlassMate/builds) lists release artifacts.
 
-Native PostgreSQL investigation: see [NATIVE-BACKUP-CHECKPOINT.md](NATIVE-BACKUP-CHECKPOINT.md). Trusted 17.12 client/server tools now run locally, but the CLI-generated pooler credentials failed and the direct endpoint could not resolve through libpq. Secure interactive backup tooling is available. A full backup and compatible restore are still unverified, so the release gate remains closed.
+Fingerprint runtime policy admits compatible updates. Updates normally download on launch and activate after a subsequent restart. Native dependency, permission, plugin or SDK changes require a new APK.
+
+## Phone acceptance
+
+Open the successful build link on Android, download the APK, allow installation from your browser when prompted, and install KlassMate. Existing installations require the same signing key. Launch from the icon. Internet is required for Supabase; Expo Go, Metro and a running computer are unnecessary.
+
+1. Create an account or sign in with the existing email/password account, then select Form 1.
+2. Open the free opening lessons for Mathematics, Physics, Biology, Chemistry and Civic Education.
+3. Start a four-question quiz, answer once, leave and resume. Starting alone must not complete the lesson.
+4. Miss one answer, finish, inspect the saved 3/4 result, then retry the missed question. Its 1/1 result must stay separate.
+5. Force-close/reopen and sign out/in; verify subject results and progress remain saved.
+6. Check scrolling, keyboard, Android Back and small-screen reading. Another account must not see the first account's progress.
+
+The actual phone still needs this acceptance check. Hosted/API tests do not establish visual quality or teacher/learner acceptance. Original syllabus-aligned content awaits teacher review.
+
+## Validation and dependency limits
+
+Release validation covers generated content, TypeScript, lint, 36 unit tests, six executable database tests, native PostgreSQL restore/rehearsal, hosted Auth/quiz tests, Expo Doctor and Android Hermes export. Nonbreaking dependency fixes removed the critical audit finding. npm still reports 14 transitive upstream tooling advisories (12 high, 2 moderate, principally `plist` and `minimatch` chains). Do not use `npm audit fix --force`: its proposed Expo downgrade crosses SDK majors. Review compatible upstream fixes separately.

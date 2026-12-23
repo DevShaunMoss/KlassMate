@@ -1,5 +1,7 @@
 # Native PostgreSQL backup investigation — 22 December 2026
 
+Historical checkpoint, superseded by the successful [23 December restore, rehearsal and official deployment](DEPLOYMENT-2026-12-23.md). The backup, Vault compatibility and hosted rollout blockers below have been resolved.
+
 ## Completed evidence
 
 - Reverified official KlassMate project `uccycvuumjhfrxfnvyzo` through authenticated Supabase CLI. KlassMate Legacy was not queried or changed.

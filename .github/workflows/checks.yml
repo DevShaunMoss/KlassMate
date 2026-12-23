@@ -1,0 +1,30 @@
+name: Validate KlassMate MVP
+on:
+  pull_request:
+    branches: [main]
+    paths: ['KlassMate/**', '.github/workflows/**']
+  push:
+    branches: [main]
+    paths: ['KlassMate/**', '.github/workflows/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: KlassMate
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: KlassMate/package-lock.json
+      - run: npm ci
+      - run: npm run check

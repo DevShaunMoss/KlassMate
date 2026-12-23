@@ -33,5 +33,5 @@ jobs:
         with:
           eas-version: 28.5.0
           token: ${{ secrets.EXPO_TOKEN }}
-      - name: Publish Android update to isolated channel
+      - name: Publish official Android preview update
         run: eas update --channel preview --platform android --environment preview --message "KlassMate ${GITHUB_SHA}" --non-interactive

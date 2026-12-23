@@ -7,7 +7,7 @@ See [Pilot review and learner test script](docs/PILOT-REVIEW.md) for the five Mi
 ## Local setup
 
 1. Install Node.js 22 or newer and npm.
-2. Create a new Supabase project.
+2. Use official Supabase project `uccycvuumjhfrxfnvyzo` for the official application. Read [MVP operations](docs/MVP-OPERATIONS.md) before hosted database work. Use a disposable local database for isolated development.
 3. Copy .env.example to .env and set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY. These are the app's public connection values; never put a service-role or secret key in the app environment.
 4. For a new development database, apply every SQL file in supabase/migrations in timestamp order, then run supabase/seed.sql. For an existing database, follow the upgrade notes in docs/PILOT-REVIEW.md first. The app does not apply migrations itself.
 5. In Supabase Authentication settings, enable email and password sign-in. KlassMate uses email as the sign-in credential; username and education level are saved as user metadata and the signup trigger creates the learner profile.
