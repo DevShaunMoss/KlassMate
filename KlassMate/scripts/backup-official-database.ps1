@@ -27,9 +27,9 @@ try {
   $env:PGCONNECT_TIMEOUT = '20'
   & (Join-Path $PostgresBin 'psql.exe') -X -v ON_ERROR_STOP=1 -Atc 'select current_database()' > (Join-Path $backupRoot 'connection.log') 2>&1
   if ($LASTEXITCODE -ne 0) { throw 'Connection verification failed; inspect the protected connection.log' }
-  & (Join-Path $PostgresBin 'pg_dump.exe') --format=custom --file=(Join-Path $backupRoot 'klassmate-full.dump') 2> (Join-Path $backupRoot 'dump.log')
+  & (Join-Path $PostgresBin 'pg_dump.exe') --format=custom -f (Join-Path $backupRoot 'klassmate-full.dump') 2> (Join-Path $backupRoot 'dump.log')
   if ($LASTEXITCODE -ne 0) { throw 'Full backup failed; inspect the protected dump.log' }
-  & (Join-Path $PostgresBin 'pg_dumpall.exe') --roles-only --no-role-passwords --file=(Join-Path $backupRoot 'roles.sql') 2> (Join-Path $backupRoot 'roles.log')
+  & (Join-Path $PostgresBin 'pg_dumpall.exe') --roles-only --no-role-passwords -f (Join-Path $backupRoot 'roles.sql') 2> (Join-Path $backupRoot 'roles.log')
   if ($LASTEXITCODE -ne 0) { throw 'Role backup failed; inspect the protected roles.log' }
   & (Join-Path $PostgresBin 'pg_restore.exe') --list (Join-Path $backupRoot 'klassmate-full.dump') > (Join-Path $backupRoot 'archive.list')
   if ($LASTEXITCODE -ne 0) { throw 'Archive listing failed' }
