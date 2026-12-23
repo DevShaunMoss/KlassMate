@@ -1,3 +1,7 @@
 # Expo fingerprints these bytes. Keep the official Windows-built APK's format
 # consistent in Linux CI and future checkouts as well.
 KlassMate/.gitignore text eol=crlf
+
+# Recovered migration evidence must retain its exact hosted SQL checksum.
+KlassMate/supabase/history/20261211164257_fix_finish_quiz_attempt_learner_id_ambiguity.sql text eol=lf
+KlassMate/supabase/migrations/20261211164257_fix_finish_quiz_attempt_learner_id_ambiguity.sql text eol=lf
