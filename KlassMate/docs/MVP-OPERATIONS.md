@@ -46,6 +46,8 @@ Fingerprint runtime policy admits compatible updates. Repository `.gitattributes
 
 ## Phone acceptance
 
+The 23 December standalone release is ready: [download the KlassMate APK](https://expo.dev/artifacts/eas/QqxMo-xL673laW0oTtyd3MQpw6nNrekmrsJk0gdA-W8.apk) or open its [Expo build page](https://expo.dev/accounts/shaunmosss/projects/KlassMate/builds/a99ba0d0-7f4e-46d2-9740-80a844e27232). Build status is FINISHED. It uses the existing keystore, official package and preview channel. The tested GitHub update has the same runtime fingerprint. After this build, Expo reports **13 of 15 Android builds remaining** and **zero estimated charges** for the period ending 1 January 2027.
+
 Open the successful build link on Android, download the APK, allow installation from your browser when prompted, and install KlassMate. Existing installations require the same signing key. Launch from the icon. Internet is required for Supabase; Expo Go, Metro and a running computer are unnecessary.
 
 1. Create an account or sign in with the existing email/password account, then select Form 1.

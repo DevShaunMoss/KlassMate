@@ -40,3 +40,15 @@ The catalogue has 13 lessons and 88 questions, including every original ID. Orig
 Two temporary users registered through public email signup. Hosted tests passed all five free lessons, 3/4 full results, 1/1 exact retries, saved-answer recovery in a new client, refresh, password sign-in after sign-out, persisted progress and learner isolation. Both temporary users and their assessment rows were removed using only their new IDs. Existing accounts and assessments were not edited.
 
 Logs, manifests and detailed comparisons remain in the protected backup directory or ignored `KlassMate/tmp/`; do not commit them. See [MVP operations](MVP-OPERATIONS.md) for release configuration, dependency advisories and phone acceptance.
+
+## Android release
+
+[Standalone APK](https://expo.dev/artifacts/eas/QqxMo-xL673laW0oTtyd3MQpw6nNrekmrsJk0gdA-W8.apk) · [finished Expo build](https://expo.dev/accounts/shaunmosss/projects/KlassMate/builds/a99ba0d0-7f4e-46d2-9740-80a844e27232) · [successful update workflow](https://github.com/DevShaunMoss/KlassMate/actions/runs/51322616281).
+
+Build `a99ba0d0-7f4e-46d2-9740-80a844e27232` finished successfully as an internal release APK, version `1.0.0` / code `1`, from commit `b5ce6390efe89e6681d7918317e7d3efcd1edc0c`. Android release lint and Gradle assembly passed. Existing remote keystore `RHKi9dzzRe` was reused with frozen credentials. Application code and native configuration remain identical in the subsequent main commits, which contain checkout/upload rules and evidence documentation.
+
+The inspected upload contained 102 files / 2,117,893 uncompressed bytes, with local tooling, environment files, backups and Git metadata excluded. A large initial upload was stopped before cloud build submission; only one new Android build was consumed.
+
+The preview update group `34efbd8d-3000-456c-bd47-1924040e5f3f` and APK share runtime `ac5fdd967a5143d45bc9f000feba99bf87d545c0`. The initial Windows/Linux fingerprint difference was exclusively `.gitignore` line endings; `.gitattributes` now guarantees the same checkout bytes without excluding native inputs from the fingerprint guard.
+
+Post-build Expo usage confirms Free plan, 2 of 15 Android builds used, **13 remaining**, and **0 estimated charge cents** through 1 January 2027. PR #1 is merged into main. Installation and actual phone acceptance remain user actions; see the linked operations guide.
