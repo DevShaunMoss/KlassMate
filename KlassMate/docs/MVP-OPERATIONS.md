@@ -42,7 +42,7 @@ Repository-root `.easignore` excludes local tools, dependencies, environment fil
 
 Do not replace signing credentials, purchase credits, upgrade the account or submit to Google Play. Monitor until FINISHED, then use the build's installation page. The [official Expo builds page](https://expo.dev/accounts/shaunmosss/projects/KlassMate/builds) lists release artifacts.
 
-Fingerprint runtime policy admits compatible updates. Updates normally download on launch and activate after a subsequent restart. Native dependency, permission, plugin or SDK changes require a new APK.
+Fingerprint runtime policy admits compatible updates. Repository `.gitattributes` keeps the app's fingerprinted `.gitignore` at CRLF on Windows and Linux; an Expo fingerprint comparison confirmed that line endings were the only difference between the initial build/update hashes. Do not remove this rule without planning a new runtime. Updates normally download on launch and activate after a subsequent restart. Native dependency, permission, plugin or SDK changes require a new APK.
 
 ## Phone acceptance
 

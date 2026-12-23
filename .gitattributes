@@ -1,0 +1,3 @@
+# Expo fingerprints these bytes. Keep the official Windows-built APK's format
+# consistent in Linux CI and future checkouts as well.
+KlassMate/.gitignore text eol=crlf
