@@ -1,23 +1,21 @@
 import { Tabs } from 'expo-router';
-import { useColorScheme } from 'react-native';
-
 import { Colors, Spacing } from '@/constants/theme';
 
 export default function LearnerTabsLayout() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const colors = Colors.light;
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.text,
+        tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {
           backgroundColor: colors.background,
-          borderTopColor: colors.backgroundSelected,
+          borderTopColor: colors.border,
           minHeight: 56,
           paddingTop: Spacing.one,
+          elevation: 8,
         },
         tabBarLabelStyle: {
           fontSize: 14,

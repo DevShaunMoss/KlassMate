@@ -9,22 +9,44 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
+    text: '#15343C',
     background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    backgroundElement: '#F4F6F7',
+    backgroundSelected: '#E5E8E9',
+    textSecondary: '#707985',
+    primary: '#00838D',
+    primaryPressed: '#006F78',
+    primaryLight: '#E6F4F4',
+    gold: '#F2AE3D',
+    border: '#DFE3E5',
+    success: '#16834A',
+    successBackground: '#EFF9F2',
+    warning: '#B85C12',
+    warningBackground: '#FFF5E8',
+    danger: '#B42318',
+    dangerBackground: '#FFF1F0',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#15343C',
+    background: '#ffffff',
+    backgroundElement: '#F4F6F7',
+    backgroundSelected: '#E5E8E9',
+    textSecondary: '#707985',
+    primary: '#00838D',
+    primaryPressed: '#006F78',
+    primaryLight: '#E6F4F4',
+    gold: '#F2AE3D',
+    border: '#DFE3E5',
+    success: '#16834A',
+    successBackground: '#EFF9F2',
+    warning: '#B85C12',
+    warningBackground: '#FFF5E8',
+    danger: '#B42318',
+    dangerBackground: '#FFF1F0',
   },
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export type ThemeColor = keyof typeof Colors.light;
 
 export const Fonts = Platform.select({
   ios: {

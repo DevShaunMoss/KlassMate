@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { MathText } from '@/components/learner/math-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -41,18 +42,17 @@ export function QuizOption({
       onPress={onPress}
       style={({ pressed }) => [
         styles.option,
-        {
-          backgroundColor: selected || state ? theme.backgroundSelected : theme.backgroundElement,
-          borderColor: selected || state ? theme.text : theme.backgroundElement,
-        },
+        state === 'correct' && { backgroundColor: theme.successBackground, borderColor: theme.success },
+        state === 'selected_wrong' && { backgroundColor: theme.warningBackground, borderColor: theme.warning },
+        !state && { backgroundColor: selected ? theme.primaryLight : theme.background, borderColor: selected ? theme.primary : theme.border },
         pressed && !disabled && styles.pressed,
       ]}>
       <View style={styles.row}>
         <ThemedText type="smallBold">{letter}</ThemedText>
         <View style={styles.copy}>
-          <ThemedText>{text}</ThemedText>
+          <MathText>{text}</MathText>
           {statusLabel && (
-            <ThemedText type="smallBold" themeColor="textSecondary">
+            <ThemedText type="smallBold" themeColor={state === 'correct' ? 'success' : 'warning'}>
               {statusLabel}
             </ThemedText>
           )}

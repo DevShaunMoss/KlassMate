@@ -8,6 +8,9 @@ import type { Database } from '@/lib/database.types';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+// Expo renders web routes in Node during export. Native AsyncStorage requires a
+// browser window, so server rendering must not initialise persistent sessions.
+const isServerRendering = Platform.OS === 'web' && typeof window === 'undefined';
 
 export class SupabaseSetupError extends Error {
   constructor() {
@@ -20,9 +23,9 @@ const supabaseClient =
   supabaseUrl && supabasePublishableKey
     ? createClient<Database>(supabaseUrl, supabasePublishableKey, {
         auth: {
-          storage: AsyncStorage,
-          autoRefreshToken: true,
-          persistSession: true,
+          storage: isServerRendering ? undefined : AsyncStorage,
+          autoRefreshToken: !isServerRendering,
+          persistSession: !isServerRendering,
           detectSessionInUrl: false,
         },
       })

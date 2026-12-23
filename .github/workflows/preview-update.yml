@@ -1,0 +1,37 @@
+name: Publish KlassMate preview update
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: preview-update
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: preview
+    defaults:
+      run:
+        working-directory: KlassMate
+    env:
+      EXPO_NO_DOTENV: '1'
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: KlassMate/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - name: Validate release configuration
+        run: node scripts/validate-release-env.cjs && npx expo config --type public > /dev/null
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: 28.5.0
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Publish official Android preview update
+        run: eas update --channel preview --platform android --environment preview --message "KlassMate ${GITHUB_SHA}" --non-interactive

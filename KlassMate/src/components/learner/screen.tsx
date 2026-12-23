@@ -1,21 +1,27 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
 
 type ScreenProps = {
   title?: string;
   subtitle?: string;
   scroll?: boolean;
+  back?: boolean;
+  scrollAccessory?: ReactNode;
+  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  onScrollLayout?: (event: LayoutChangeEvent) => void;
   children: ReactNode;
 };
 
-export function Screen({ title, subtitle, scroll = true, children }: ScreenProps) {
+export function Screen({ title, subtitle, scroll = true, back = false, scrollAccessory, onScroll, onScrollLayout, children }: ScreenProps) {
   const body = scroll ? (
-    <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}
+      onScroll={onScroll} onLayout={onScrollLayout} scrollEventThrottle={16}>
       {children}
     </ScrollView>
   ) : (
@@ -26,12 +32,16 @@ export function Screen({ title, subtitle, scroll = true, children }: ScreenProps
     <ThemedView style={styles.background}>
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
-          {(title || subtitle) && (
+          {(title || subtitle || back) && (
             <View style={styles.header}>
+              {back ? <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')} style={styles.backButton}>
+                <ThemedText type="smallBold" style={{ color: Colors.light.primary }}>‹  Back</ThemedText>
+              </Pressable> : null}
               {title && <ThemedText type="subtitle">{title}</ThemedText>}
               {subtitle && <ThemedText themeColor="textSecondary">{subtitle}</ThemedText>}
             </View>
           )}
+          {scrollAccessory ? <View style={styles.accessory}>{scrollAccessory}</View> : null}
           <View style={styles.body}>{body}</View>
         </View>
       </SafeAreaView>
@@ -59,6 +69,8 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
     paddingBottom: Spacing.three,
   },
+  backButton: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', paddingRight: Spacing.three },
+  accessory: { paddingBottom: Spacing.two },
   body: {
     flex: 1,
   },
