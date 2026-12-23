@@ -49,3 +49,7 @@ example
 # Local tool output and linked-project metadata
 tmp/
 supabase/.temp/
+
+# Local database backup artifacts
+*.dump
+scripts/*.ps1.bak

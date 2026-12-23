@@ -38,7 +38,7 @@ Back up and rehearse on a separate development database first. Apply files in ti
 | 1 | `20261112000000_learner_experience.sql` | Original committed baseline restored unchanged; already-applied databases must not rerun it |
 | 2 | `20261113000000_preserve_learner_history_upgrade.sql` | Add subject/level relationships and scoped quiz tables; copy private answer keys, preserve legacy attempts and completion/activity rows; create profiles for existing Auth accounts; replace legacy direct-write policies |
 | 3 | `20261124000000_developer_content_preview.sql` | Retain server-authorized Form 1 Mathematics draft preview |
-| 4 | `20261204000000_fix_finish_quiz_attempt_learner_id_ambiguity.sql` | Retain the prior finish RPC repair |
+| 4 | `20261211164257_fix_finish_quiz_attempt_learner_id_ambiguity.sql` | Exact recovered hosted finish RPC repair; timestamp reconciled without changing the hosted ledger |
 | 5 | `20261204171040_form1_integers_and_sample_fraction_cleanup.sql` | Preserve genuine Integers content; retire sample through publication flags; repair its SQL syntax/ambiguous title |
 | 6 | `20261204180000_preserve_numbers_draft.sql` | Import repository Numbers draft only if no Numbers topic already exists |
 | 7 | `20261212000000_pilot_assessment_evidence.sql` | Verified completion evidence, exact missed-question retries, resuming/idempotency, question-history protection and saved-answer recovery |

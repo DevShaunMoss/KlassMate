@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const migration = readFileSync(
-  new URL('./migrations/20261204000000_fix_finish_quiz_attempt_learner_id_ambiguity.sql', import.meta.url),
+  new URL('./migrations/20261211164257_fix_finish_quiz_attempt_learner_id_ambiguity.sql', import.meta.url),
   'utf8',
 );
 

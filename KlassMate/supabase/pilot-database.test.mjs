@@ -32,6 +32,28 @@ async function asUser(db, user) {
 const scalar = async (db, query, args = []) => Object.values((await db.query(query, args)).rows[0])[0];
 const start = (db, lesson, key, retry = null) => scalar(db, 'select public.start_lesson_quiz($1,$2,$3)', [lesson,key,retry]);
 
+test('hosted default grants are reduced to learner reads, RPCs and own level updates', async () => {
+  const db=await database();
+  try {
+    const permissionMigration='20261223000000_official_mvp_permissions.sql';
+    await apply(db,migrations.filter(name=>name!==permissionMigration));
+    await db.exec('grant all on all tables in schema public,private to anon,authenticated;');
+    assert.equal(await scalar(db,"select has_table_privilege('authenticated','public.quiz_answers','TRUNCATE')"),true);
+    await apply(db,[permissionMigration]);
+    const tables=(await db.query("select schemaname,tablename from pg_tables where schemaname in ('public','private')")).rows;
+    for(const table of tables){
+      for(const role of ['anon','authenticated']){
+        assert.equal(await scalar(db,'select has_table_privilege($1,$2,$3)',[role,`${table.schemaname}.${table.tablename}`,'TRUNCATE']),false,`${role} can truncate ${table.tablename}`);
+        assert.equal(await scalar(db,'select has_table_privilege($1,$2,$3)',[role,`${table.schemaname}.${table.tablename}`,'INSERT']),false,`${role} can insert ${table.tablename}`);
+      }
+    }
+    assert.equal(await scalar(db,"select has_column_privilege('authenticated','public.learner_profiles','education_level_code','UPDATE')"),true);
+    assert.equal(await scalar(db,"select has_column_privilege('authenticated','public.learner_profiles','username','UPDATE')"),false);
+    assert.equal(await scalar(db,"select has_table_privilege('authenticated','private.question_answer_keys','SELECT')"),false);
+    assert.equal(await scalar(db,"select has_table_privilege('anon','public.education_levels','SELECT')"),true);
+  } finally { await db.close(); }
+});
+
 test('fresh install: five subjects, source mappings, free lessons and idempotent seed', async () => {
   const db = await database();
   try {
@@ -104,9 +126,10 @@ test('seed reruns preserve editor content, publication, access and question memb
 test('installation failure rolls back its version marker and allows a complete retry', async () => {
   const db=await database();
   try {
-    await apply(db,migrations.slice(0,-1));
+    const contentMigration='20261212010000_five_subject_opening_lessons.sql';
+    await apply(db,migrations.filter(name=>name<contentMigration));
     // Install the function without invoking it, then force a failure mid-install.
-    await db.exec(sql(migrations.at(-1)).replace('select private.install_form1_pilot_content();',''));
+    await db.exec(sql(contentMigration).replace('select private.install_form1_pilot_content();',''));
     await db.exec("alter table public.subjects add constraint reject_physics check(code<>'PHY')");
     await assert.rejects(db.exec(seed),/reject_physics/);
     assert.equal(await scalar(db,'select count(*)::integer from private.content_installations'),0);
