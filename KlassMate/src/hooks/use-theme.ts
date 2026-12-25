@@ -4,6 +4,7 @@
  */
 
 import { Colors } from '@/constants/theme';
+import { useLearner } from '@/hooks/learner-provider';
 export function useTheme() {
-  return Colors.light;
+  return Colors[useLearner().scheme];
 }

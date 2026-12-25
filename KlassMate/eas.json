@@ -4,6 +4,21 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "acceptance": {
+      "distribution": "internal",
+      "developmentClient": false,
+      "environment": "preview",
+      "channel": "acceptance",
+      "credentialsSource": "remote",
+      "env": {
+        "EXPO_NO_DOTENV": "1",
+        "KLASSMATE_BUILD_TARGET": "acceptance"
+      },
+      "android": {
+        "buildType": "apk",
+        "resourceClass": "medium"
+      }
+    },
     "development": {
       "developmentClient": true,
       "distribution": "internal"

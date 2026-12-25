@@ -1,0 +1,45 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { ThemedText } from '@/components/themed-text';
+import { useTheme } from '@/hooks/use-theme';
+import { useLearnerQuery } from '@/hooks/use-learner-query';
+import { usePractice } from '@/hooks/use-practice';
+import { getAssessmentHistory, getLearnerProfile, getTopics } from '@/lib/queries';
+import { getAssessmentSummary, latestFullQuizResults, overallProgress } from '@/lib/learner-logic';
+import { groupPractice, subjectsFromTopics } from '@/lib/design-logic';
+import { Screen } from './screen';
+import { Button } from './button';
+import { EmptyState, ErrorState, LoadingState } from './data-states';
+import { Icon, subjectIcon } from './icon';
+import { Panel, Ring, Row, SectionHeading, ui } from './ui';
+export function ProgressOverview({ subjectId }: { subjectId?: string }) {
+ const t = useTheme(); const [info, setInfo] = useState(false), [expanded, setExpanded] = useState<string | null>(null);
+ const topics = useLearnerQuery('topics', getTopics), history = useLearnerQuery('assessment-history', getAssessmentHistory), profile = useLearnerQuery('learner-profile', getLearnerProfile), practice = usePractice();
+ const relevant = (topics.data ?? []).filter(topic => !subjectId || topic.subjectId === subjectId), progress = overallProgress(relevant);
+ const ids = new Set(relevant.flatMap(topic => topic.lessons.map(lesson => lesson.id)));
+ const results = latestFullQuizResults(history.data ?? []).filter(a => ids.has(a.lesson_id)), summary = getAssessmentSummary(results);
+ const subjects = subjectsFromTopics(relevant), subject = subjects.find(s => s.id === subjectId);
+ const outstanding = (practice.data ?? []).filter(i => !i.corrected && (!subjectId || i.baseline.subject_id === subjectId));
+ const priority = groupPractice(outstanding, false)[0]?.[0];
+ const first = relevant.flatMap(topic => topic.lessons.map(lesson => ({ topic, lesson }))).find(({ lesson }) => !lesson.isLocked && !lesson.completedAt);
+ const failed = topics.error ?? history.error ?? profile.error;
+ return <Screen brand={!subjectId} title={subject?.title ?? (subjectId ? 'Subject progress' : undefined)} titleIcon={subject ? subjectIcon(subject.title) : undefined} back={!!subjectId} level={profile.data?.levelName} tabScreen={!subjectId} bottomTab={subjectId ? 'progress' : undefined}>
+  <ThemedText type="title">{subjectId ? 'Subject progress' : 'My progress'}</ThemedText>
+  {topics.isPending || history.isPending ? <LoadingState /> : failed ? <><ErrorState message={failed.message} /><Button accessibilityLabel="Reload progress" onPress={() => { void topics.refetch(); void history.refetch(); void profile.refetch(); }}>Try again</Button></> : <>
+   <Panel><View style={[ui.line, { padding: 13, gap: 12 }]}><Ring percent={progress.percent} small /><View style={ui.flex}><ThemedText type="smallBold">{progress.completed} of {progress.total}</ThemedText><ThemedText style={{ fontSize: 11.5, marginTop: 3 }} themeColor="textSecondary">Lessons done</ThemedText></View><View style={{ alignItems: 'center', gap: 3, borderLeftWidth: 1, borderColor: t.border, paddingLeft: 13 }}><ThemedText type="subtitle" style={{ fontSize: 20 }}>{summary.percent === null ? '—' : `${summary.percent}%`}</ThemedText><ThemedText style={{ fontSize: 11.5 }} themeColor="textSecondary">Quiz accuracy</ThemedText>{subjectId && summary.total > 0 && <ThemedText type="small" themeColor="textSecondary">{summary.correct} of {summary.total} correct</ThemedText>}</View><Pressable accessibilityRole="button" accessibilityLabel="How scores work" accessibilityState={{ expanded: info }} onPress={() => setInfo(!info)} hitSlop={10} style={{ minHeight: 44, width: 24, justifyContent: 'center' }}><Icon name="info" size={19} /></Pressable></View>
+    {info && <View style={[ui.inset, { borderTopWidth: 1, borderColor: t.border }]}><ThemedText type="small">Lessons. Finish a full quiz to complete a lesson. A retry keeps the same lesson count.</ThemedText><ThemedText type="small">Accuracy. {summary.correct} of {summary.total} answers were correct across the latest full quiz for each completed lesson.</ThemedText><ThemedText type="small">Practice. A correct retry clears the question from this list. Your full-quiz score stays the same.</ThemedText></View>}
+   </Panel>
+   {practice.isError ? <><ErrorState title="Practice is temporarily unavailable" message={practice.error.message} /><Button variant="secondary" accessibilityLabel="Reload recommendations" onPress={() => practice.refetch()}>Try again</Button></> : practice.isPending ? <LoadingState message="Finding your practice questions…" /> : outstanding.length ? subjectId ? <><SectionHeading right={<ThemedText type="small" themeColor="textSecondary">{outstanding.length} questions</ThemedText>}>What to practise</SectionHeading><Panel>{outstanding.map((i, n) => <Row key={i.original.questionId} icon="target" title={i.original.learningObjective || i.lessonTitle} subtitle={`Question ${i.original.questionNumber} · ${i.lessonTitle}`} border={n < outstanding.length - 1} onPress={() => router.push({ pathname: '/quiz/review', params: { attemptId: i.baseline.id, questionId: i.original.questionId, mode: 'practice' } })} />)}</Panel></> : <Panel soft><Row icon="target" title={`${outstanding.length} question${outstanding.length === 1 ? '' : 's'} to practise`} subtitle={priority ? `Start with ${priority.subjectTitle} · ${priority.original.learningObjective || priority.lessonTitle}` : undefined} border={false} onPress={() => router.push('/practice')} /></Panel> : first ? <Panel soft><Row icon="book" title={summary.attempts ? 'Keep learning' : 'Start learning'} subtitle={`${first.topic.subjectTitle} · ${first.lesson.title}`} border={false} onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: first.lesson.id } })} /></Panel> : <Panel soft><Row icon="correct" title={progress.total ? 'All available lessons complete' : 'Ready to learn'} subtitle={progress.total ? 'Review your results or revisit your lessons.' : 'Published lessons will appear here.'} border={false} /></Panel>}
+   <SectionHeading right={<ThemedText style={{ fontSize: 11.5 }} themeColor="textSecondary">Quiz accuracy</ThemedText>}>{subjectId ? 'Topics' : 'My subjects'}</SectionHeading>
+   {!relevant.length && <EmptyState message="There are no published lessons for this level yet." />}
+   <Panel>{subjectId ? relevant.map((topic, index) => {
+    const topicResults = results.filter(a => a.topic_id === topic.id), stats = getAssessmentSummary(topicResults), open = expanded === topic.id;
+    return <View key={topic.id}><Row leading={<ThemedText type="smallBold" style={{ color: t.primary }}>{String(index + 1).padStart(2, '0')}</ThemedText>} title={topic.title} subtitle={`${topic.completedLessons}/${topic.totalLessons} lessons${stats.total ? ` · ${stats.correct}/${stats.total} correct` : ''}`} trailing={<ThemedText type="smallBold">{stats.percent === null ? '—' : `${stats.percent}%`}</ThemedText>} expanded={open} selected={open} onPress={() => setExpanded(open ? null : topic.id)} border={open || index < relevant.length - 1} />{open && topic.lessons.map((lesson, n) => { const result = topicResults.find(a => a.lesson_id === lesson.id); return <Row key={lesson.id} icon={lesson.isLocked ? 'lock' : result ? 'quiz' : 'book'} title={lesson.title} subtitle={result ? 'Full quiz' : lesson.status} trailing={result && <ThemedText type="smallBold">{result.score}/{result.total_questions}</ThemedText>} onPress={() => router.push(result ? { pathname: '/quiz/result', params: { attemptId: result.id } } : lesson.isLocked ? '/account/subscription' : { pathname: '/lesson/[id]', params: { id: lesson.id } })} border={n < topic.lessons.length - 1 || index < relevant.length - 1} />; })}</View>;
+   }) : subjects.map((s, index) => {
+    const p = overallProgress(relevant.filter(topic => topic.subjectId === s.id)), stats = getAssessmentSummary(results.filter(a => a.subject_id === s.id));
+    return <Pressable key={s.id} accessibilityRole="button" accessibilityLabel={`${s.title}, ${p.completed} of ${p.total} lessons, accuracy ${stats.percent === null ? 'not assessed' : `${stats.percent}%`}`} onPress={() => router.push({ pathname: '/progress/[subjectId]', params: { subjectId: s.id } })} style={[ui.row, { borderColor: t.border, borderBottomWidth: index < subjects.length - 1 ? 1 : 0 }]}><Icon name={subjectIcon(s.title)} size={24} /><View style={[ui.flex, { gap: 6 }]}><ThemedText type="smallBold">{s.title}</ThemedText><View style={{ height: 5, borderRadius: 3, backgroundColor: t.primaryLight, overflow: 'hidden' }}><View style={{ height: 5, width: `${p.percent}%`, backgroundColor: t.primary, borderRadius: 3 }} /></View><ThemedText style={{ fontSize: 11.5 }} themeColor="textSecondary">{p.completed}/{p.total} lessons</ThemedText></View><ThemedText type="smallBold">{stats.percent === null ? '—' : `${stats.percent}%`}</ThemedText><Icon name="chevron" size={16} /></Pressable>;
+   })}</Panel>
+  </>}
+ </Screen>;
+}

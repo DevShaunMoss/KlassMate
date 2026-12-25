@@ -1,35 +1,40 @@
 import { StyleSheet, View } from 'react-native';
+import { createContext, useContext } from 'react';
 
 import { ThemedText } from '@/components/themed-text';
 import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useReadingSize } from '@/hooks/learner-provider';
 import { parseMathBlocks, parseMathLine, type MathBlock } from '@/lib/math-renderer';
 
-type MathTextProps = { children: string };
+type MathTextProps = { children: string; variant?: 'body' | 'secondary' | 'question' };
+const ReadingContext = createContext({ size: 16, bold: false });
 
 function InlineMath({ text, strong = false }: { text: string; strong?: boolean }) {
  const theme = useTheme();
+ const reading = useContext(ReadingContext);
  return <View style={styles.inline}>
   {parseMathLine(text).map((part, index) => part.kind === 'fraction' ? (
    <View key={index} accessibilityLabel={part.numerator + ' over ' + part.denominator} style={styles.fraction}>
-    <ThemedText style={[styles.fractionPart, (part.bold || strong) && styles.strong]}>{part.numerator}</ThemedText>
+    <ThemedText style={[styles.fractionPart, { fontSize: reading.size - 1, lineHeight: reading.size + 3 }, (part.bold || strong || reading.bold) && styles.strong]}>{part.numerator}</ThemedText>
     <View style={[styles.fractionRule, { backgroundColor: theme.text }]} />
-    <ThemedText style={[styles.fractionPart, (part.bold || strong) && styles.strong]}>{part.denominator}</ThemedText>
+    <ThemedText style={[styles.fractionPart, { fontSize: reading.size - 1, lineHeight: reading.size + 3 }, (part.bold || strong || reading.bold) && styles.strong]}>{part.denominator}</ThemedText>
    </View>
-  ) : <ThemedText key={index} style={[styles.readingText, (part.bold || strong) && styles.strong]}>{part.text}</ThemedText>)}
+  ) : <ThemedText key={index} style={[styles.readingText, { fontSize: reading.size, lineHeight: Math.round(reading.size * (reading.bold ? 1.36 : 1.55)) }, (part.bold || strong || reading.bold) && styles.strong]}>{part.text}</ThemedText>)}
  </View>;
 }
 
 function MathBlockView({ block, index }: { block: MathBlock; index: number }) {
  const theme = useTheme();
+ const reading = useContext(ReadingContext);
  if (block.type === 'heading') {
   const headingStyle = block.level === 1 ? styles.mainHeading : block.level === 2 ? styles.subHeading : styles.minorHeading;
-  return <ThemedText key={index} style={headingStyle}>{block.text}</ThemedText>;
+  return <ThemedText key={index} style={[headingStyle, { fontSize: Math.max(reading.size, headingStyle.fontSize), borderBottomColor: theme.border }]}>{block.text}</ThemedText>;
  }
  if (block.type === 'callout') {
   const note = block.variant === 'note';
   return <View key={index} style={[styles.callout, note ? styles.note : styles.example,
-   { borderColor: note ? theme.warning : theme.border }]}>
+   { borderColor: note ? theme.warning : theme.border, backgroundColor: note ? theme.warningBackground : theme.backgroundElement }]}>
    <ThemedText type="smallBold" themeColor={note ? 'warning' : 'textSecondary'}>{block.title}</ThemedText>
    <View style={styles.calloutContent}>{block.blocks.map((item, childIndex) => <MathBlockView key={childIndex} block={item} index={childIndex} />)}</View>
   </View>;
@@ -37,7 +42,7 @@ function MathBlockView({ block, index }: { block: MathBlock; index: number }) {
  if (block.type === 'list') {
   return <View key={index} style={styles.list}>
    {block.items.map((item, itemIndex) => <View key={itemIndex} style={styles.listRow}>
-    <ThemedText style={styles.listMarker}>{block.ordered ? `${itemIndex + 1}.` : '•'}</ThemedText>
+    <ThemedText style={[styles.listMarker, { fontSize: reading.size, lineHeight: reading.size * 1.55 }]}>{block.ordered ? `${itemIndex + 1}.` : '•'}</ThemedText>
     <InlineMath text={item} />
    </View>)}
   </View>;
@@ -53,7 +58,7 @@ function MathBlockView({ block, index }: { block: MathBlock; index: number }) {
   </View>;
  }
  if (block.type === 'note') {
-  return <View key={index} style={[styles.callout, styles.note, { borderColor: theme.warning }]}>
+  return <View key={index} style={[styles.callout, styles.note, { borderColor: theme.warning, backgroundColor: theme.warningBackground }]}>
    <ThemedText type="smallBold" themeColor="warning">Important note</ThemedText>
    <InlineMath text={block.text} />
   </View>;
@@ -61,14 +66,15 @@ function MathBlockView({ block, index }: { block: MathBlock; index: number }) {
  return <View key={index} style={styles.paragraph}><InlineMath text={block.text} /></View>;
 }
 
-export function MathText({ children }: MathTextProps) {
+export function MathText({ children, variant = 'body' }: MathTextProps) {
+ const sizes = useReadingSize();
  const blocks = parseMathBlocks(children);
  if (!children.trim() || blocks.length === 0) {
   return <ThemedText themeColor="textSecondary">This learning material is not available yet.</ThemedText>;
  }
- return <View style={styles.container}>
+ return <ReadingContext value={{ size: sizes[variant], bold: variant === 'question' }}><View style={styles.container}>
   {blocks.map((block, index) => <MathBlockView key={index} block={block} index={index} />)}
- </View>;
+ </View></ReadingContext>;
 }
 
 const styles = StyleSheet.create({

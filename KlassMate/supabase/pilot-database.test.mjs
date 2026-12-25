@@ -32,6 +32,63 @@ async function asUser(db, user) {
 const scalar = async (db, query, args = []) => Object.values((await db.query(query, args)).rows[0])[0];
 const start = (db, lesson, key, retry = null) => scalar(db, 'select public.start_lesson_quiz($1,$2,$3)', [lesson,key,retry]);
 
+test('precise retries: 2/4 → 2/2, single-question scope, lineage, access and unchanged evidence', async () => {
+ const db=await database();
+ try {
+  await apply(db);
+  await db.exec(`insert into auth.users(id,raw_user_meta_data) values
+   ('${user1}','{"username":"retry_one","education_level_code":"F1"}'),
+   ('${user2}','{"username":"retry_two","education_level_code":"F1"}');`);
+  const lessons=(await db.query('select lesson_id from public.lesson_sources order by lesson_id')).rows;
+  const lesson=lessons[0].lesson_id, other=lessons[1].lesson_id;
+  const keys=(await db.query('select q.id,q.question_number,k.correct_option from public.questions q join private.question_answer_keys k on k.question_id=q.id where q.lesson_id=$1 and q.included_in_quiz order by q.question_number',[lesson])).rows;
+  const subset=(key,parent,ids,lessonId=lesson)=>scalar(db,'select public.start_lesson_quiz($1,$2,$3,$4)',[lessonId,key,parent,ids]);
+  await asUser(db,user1);
+  const full=await start(db,lesson,'precise-full');
+  for (const [i,key] of keys.entries()) await db.query('select public.submit_answer($1,$2,$3)',[full,key.id,i%2===0?key.correct_option:key.correct_option==='A'?'B':'A']);
+  assert.equal((await db.query('select * from public.finish_quiz_attempt($1)',[full])).rows[0].score,2);
+  const original=(await db.query('select * from public.get_quiz_attempt_review($1)',[full])).rows;
+  await assert.rejects(subset('empty-set',full,[]),/nonempty/);
+  await assert.rejects(subset('duplicates',full,[keys[1].id,keys[1].id]),/unique/);
+  await assert.rejects(subset('correct-question',full,[keys[0].id]),/only missed/);
+  await assert.rejects(subset('without-parent',null,[keys[1].id]),/completed retry source/);
+  await assert.rejects(subset('wrong-lesson',full,[keys[1].id],other),/Completed lesson result/);
+  const one=await subset('one-question',full,[keys[1].id]);
+  assert.equal(await subset('one-question',full,[keys[1].id]),one);
+  assert.equal(await subset('resume-single',full,[keys[1].id]),one);
+  await assert.rejects(subset('one-question',full,[keys[3].id]),/different quiz scope/);
+  const both=await start(db,lesson,'all-missed',full);
+  assert.notEqual(both,one,'a full missed-set retry cannot resume a single-question retry');
+  assert.equal(await scalar(db,'select total_questions from public.quiz_attempts where id=$1',[one]),1);
+  assert.equal(await scalar(db,'select total_questions from public.quiz_attempts where id=$1',[both]),2);
+  await assert.rejects(db.query('select public.submit_answer($1,$2,$3)',[one,keys[3].id,keys[3].correct_option]),/not part/);
+  await db.query('select public.submit_answer($1,$2,$3)',[one,keys[1].id,keys[1].correct_option]);
+  await db.query('select public.finish_quiz_attempt($1)',[one]);
+  assert.equal(await scalar(db,'select count(*)::integer from public.quiz_answers where quiz_attempt_id=$1 and question_id=$2',[one,keys[3].id]),0);
+  await db.query('select public.submit_answer($1,$2,$3)',[both,keys[1].id,keys[1].correct_option]);
+  await assert.rejects(db.query('select public.finish_quiz_attempt($1)',[both]),/Answer every question/);
+  await db.query('select public.submit_answer($1,$2,$3)',[both,keys[3].id,keys[3].correct_option]);
+  assert.equal((await db.query('select * from public.finish_quiz_attempt($1)',[both])).rows[0].score,2);
+  assert.equal((await db.query('select * from public.finish_quiz_attempt($1)',[both])).rows[0].score,2);
+  assert.deepEqual((await db.query('select * from public.get_quiz_attempt_review($1)',[full])).rows,original);
+  assert.deepEqual((await db.query('select question_number from public.get_quiz_attempt_review($1)',[both])).rows.map(r=>r.question_number),[keys[1].question_number,keys[3].question_number]);
+  assert.equal(await scalar(db,'select score from public.quiz_attempts where id=$1',[full]),2);
+  assert.equal(await scalar(db,'select count(*)::integer from public.lesson_progress'),1);
+  assert.equal(await scalar(db,'select verified_attempt_id from public.lesson_progress where lesson_id=$1',[lesson]),full);
+  await assert.rejects(subset('perfect-retry',both,[keys[1].id]),/only missed/);
+  await asUser(db,user2);
+  await assert.rejects(subset('other-learner',full,[keys[1].id]),/Completed lesson result/);
+  assert.equal(await scalar(db,'select count(*)::integer from public.quiz_answers'),0);
+  await db.exec('reset role');
+  await db.query('update public.lessons set is_free=false where id=$1',[lesson]);
+  await asUser(db,user1);
+  await assert.rejects(subset('locked-retry',full,[keys[1].id]),/Lesson unavailable/);
+  await db.exec('reset role');
+  assert.equal(await scalar(db,"select has_function_privilege('anon','public.start_lesson_quiz(uuid,text,uuid,uuid[])','EXECUTE')"),false);
+  assert.equal(await scalar(db,"select has_table_privilege('authenticated','private.question_answer_keys','SELECT')"),false);
+ } finally { await db.close(); }
+});
+
 test('hosted default grants are reduced to learner reads, RPCs and own level updates', async () => {
   const db=await database();
   try {

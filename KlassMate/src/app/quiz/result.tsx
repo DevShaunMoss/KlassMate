@@ -1,88 +1,40 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
-
+import { View } from 'react-native';
 import { Button } from '@/components/learner/button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/learner/data-states';
-import { MathText } from '@/components/learner/math-text';
 import { Screen } from '@/components/learner/screen';
+import { Icon } from '@/components/learner/icon';
+import { Panel, Ring, Row, SectionHeading, ui } from '@/components/learner/ui';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { getAttemptReview, getTopics, startQuizAttempt, type AttemptReview } from '@/lib/queries';
 import { useTheme } from '@/hooks/use-theme';
-
-function ReviewRow({ item }: { item: AttemptReview }) {
- const selectedText = item.options.find((option) => option.key === item.selectedOption)?.text ?? '';
- const correctText = item.options.find((option) => option.key === item.correctOption)?.text ?? '';
- return <ThemedView type="backgroundElement" style={styles.review}>
-  <ThemedText type="smallBold">Question {item.questionNumber}</ThemedText>
-  <MathText>{item.prompt}</MathText>
-  <ThemedText type="small" themeColor="textSecondary">Your answer: {item.selectedOption}</ThemedText>
-  <MathText>{selectedText}</MathText>
-  <ThemedText type="small" themeColor="textSecondary">Correct answer: {item.correctOption}</ThemedText>
-  <MathText>{correctText}</MathText>
-  <MathText>{item.workedSolution}</MathText>
-  {item.learningObjective ? <ThemedText type="small" themeColor="textSecondary">Practise: {item.learningObjective}</ThemedText> : null}
- </ThemedView>;
-}
+import { useLearnerQuery } from '@/hooks/use-learner-query';
+import { useStartQuiz } from '@/hooks/use-start-quiz';
+import { fullAttemptRoot } from '@/lib/design-logic';
+import { getAttemptReview, getLessonAssessments, getTopics } from '@/lib/queries';
 export default function QuizResultScreen() {
- const theme = useTheme();
- const params = useLocalSearchParams<{ attemptId: string }>();
- const attemptId = Array.isArray(params.attemptId) ? params.attemptId[0] ?? '' : params.attemptId ?? '';
- const resultQuery = useQuery({ queryKey: ['quiz-result', attemptId], queryFn: () => getAttemptReview(attemptId), enabled: !!attemptId });
- const topicsQuery = useQuery({ queryKey: ['topics'], queryFn: getTopics });
- const retry = useMutation({ mutationFn: (lessonId: string) => startQuizAttempt(lessonId, attemptId) });
- if (!attemptId) return <Screen title="Quiz result"><EmptyState message="This result link is missing its attempt ID." /></Screen>;
- if (resultQuery.isPending) return <Screen title="Quiz result"><LoadingState message="Loading your result…" /></Screen>;
- if (resultQuery.isError) return <Screen title="Quiz result"><ErrorState message={resultQuery.error.message} /><Button accessibilityLabel="Retry loading result" onPress={() => resultQuery.refetch()}>Try again</Button></Screen>;
- if (!resultQuery.data) return <Screen title="Quiz result"><EmptyState message="This quiz result is unavailable." /></Screen>;
- const { attempt, reviews } = resultQuery.data;
- const missed = reviews.filter((item) => !item.isCorrect);
- const currentTopicIndex = (topicsQuery.data ?? []).findIndex((topic) => topic.id === attempt.topic_id);
- const nextTopic = currentTopicIndex >= 0
-  ? topicsQuery.data?.slice(currentTopicIndex + 1).find((topic) => topic.subjectId === attempt.subject_id)
-  : undefined;
- const topicTitle = topicsQuery.data?.find((topic) => topic.id === attempt.topic_id)?.title ?? 'Quiz';
- return <Screen title="Quiz complete" scroll={false}>
-  <FlatList data={missed} keyExtractor={(item) => item.questionId} renderItem={({ item }) => <ReviewRow item={item} />}
-   ItemSeparatorComponent={Separator}
-   ListHeaderComponent={<View style={styles.header}>
-    <ThemedView type="backgroundElement" style={styles.scoreCard}>
-     <ThemedText type="small" themeColor="textSecondary">{topicTitle}</ThemedText>
-     <ThemedText type="smallBold">{attempt.is_retry ? 'Missed-question retry' : 'Full lesson quiz'}</ThemedText>
-     <ThemedText style={[styles.score, { color: theme.primary }]}>{attempt.score ?? 0}/{attempt.total_questions}</ThemedText>
-     <ThemedText type="smallBold">{missed.length ? 'Completed · More practice needed' : 'Completed · All answers correct'}</ThemedText>
-     <ThemedText type="small" themeColor="textSecondary">{attempt.is_retry ? 'This retry is separate from your full-quiz score.' : 'Lesson completion is saved even when some answers need practice.'}</ThemedText>
-    </ThemedView>
-    <ThemedText type="smallBold">To review</ThemedText>
-    <ThemedText themeColor="textSecondary">{missed.length ? 'Review each missed question and its worked solution.' : 'You answered every question correctly.'}</ThemedText>
-   </View>}
-   ListEmptyComponent={<EmptyState message="There are no missed questions to review." />}
-   ListFooterComponent={<View style={styles.footer}>
-    {retry.isError ? <ErrorState message={retry.error.message} /> : null}
-    <Button accessibilityLabel="Retry missed questions" disabled={!missed.length || retry.isPending}
-     onPress={() => retry.mutate(attempt.lesson_id, { onSuccess: (newAttemptId) => router.replace({
-      pathname: '/quiz/[lessonId]', params: { lessonId: attempt.lesson_id, attemptId: newAttemptId, topicId: attempt.topic_id },
-     }) })}>{retry.isPending ? 'Preparing…' : 'Retry missed questions'}</Button>
-    {attempt.retry_of_attempt_id ? <Button variant="secondary" accessibilityLabel="View result before this retry" onPress={() => router.replace({ pathname: '/quiz/result', params: { attemptId: attempt.retry_of_attempt_id! } })}>View result before this retry</Button> : null}
-    <Button variant="secondary" accessibilityLabel="Return to lesson" onPress={() => router.replace({ pathname: '/lesson/[id]', params: { id: attempt.lesson_id } })}>Return to lesson</Button>
-    {topicsQuery.isError ? <ErrorState message="The next topic could not be loaded." /> : null}
-    <Pressable accessibilityRole="link" accessibilityLabel="Go to next topic" onPress={() => nextTopic
-     ? router.replace({ pathname: '/topic/[id]', params: { id: nextTopic.id } })
-     : router.replace('/(tabs)')} style={styles.link}>
-     <ThemedText type="smallBold" style={styles.underline}>Next topic</ThemedText>
-    </Pressable>
-   </View>} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} />
+ const { attemptId = '' } = useLocalSearchParams<{ attemptId: string }>(); const t = useTheme(), start = useStartQuiz();
+ const query = useLearnerQuery('quiz-result', () => getAttemptReview(attemptId), [attemptId], !!attemptId);
+ const topics = useLearnerQuery('topics', getTopics);
+ const lessonId = query.data?.attempt.lesson_id ?? '';
+ const history = useLearnerQuery('lesson-assessments', () => getLessonAssessments(lessonId), [lessonId], !!lessonId);
+ const data = query.data, attempt = data?.attempt, reviews = data?.reviews ?? [], missed = reviews.filter(r => !r.isCorrect);
+ const topic = topics.data?.find(topic => topic.id === attempt?.topic_id), lesson = topic?.lessons.find(l => l.id === lessonId);
+ const root = attempt && fullAttemptRoot(attempt, history.data ?? []);
+ const children = (history.data ?? []).filter(a => a.status === 'completed' && a.retry_of_attempt_id === attemptId);
+ const openReview = (mode: string, questionId?: string) => router.push({ pathname: '/quiz/review', params: { attemptId, mode, ...(questionId ? { questionId } : {}) } });
+ return <Screen title="Results" back action={attempt ? <Button variant="link" accessibilityLabel="Quiz history" onPress={() => router.push({ pathname: '/quiz/history', params: { lessonId } })}>History</Button> : undefined}>
+  {query.isPending ? <LoadingState /> : query.isError ? <><ErrorState message={query.error.message} /><Button accessibilityLabel="Reload result" onPress={() => query.refetch()}>Try again</Button></> : !attempt ? <EmptyState message="This saved result could not be found." /> : <>
+   <ThemedText type="subtitle">{lesson?.title ?? 'Lesson quiz'}</ThemedText>
+   <View style={[ui.line, { gap: 18, paddingVertical: 6 }]}><Ring percent={attempt.total_questions ? (attempt.score ?? 0) / attempt.total_questions * 100 : 0} /><View style={[ui.flex, { gap: 4 }]}><ThemedText type="subtitle" style={{ fontSize: 21 }}>{attempt.is_retry ? 'Retry complete' : 'Quiz complete'}</ThemedText><ThemedText type="smallBold">{attempt.score} of {attempt.total_questions} correct</ThemedText><ThemedText type="small" themeColor="textSecondary">{missed.length ? `${missed.length} question${missed.length === 1 ? '' : 's'} to review` : attempt.is_retry ? 'All retry answers correct' : 'All answers correct'}</ThemedText></View></View>
+   {attempt.is_retry && root && <Panel><Row title="Original quiz" subtitle="Your full-quiz score stays the same" trailing={<ThemedText type="smallBold">{history.data?.find(a => a.id === root)?.score}/{history.data?.find(a => a.id === root)?.total_questions}</ThemedText>} onPress={() => router.push({ pathname: '/quiz/result', params: { attemptId: root } })} border={false} /></Panel>}
+   {children.length > 0 && <Panel>{children.map((a, i) => <Row key={a.id} title={`Retry ${children.length - i}`} trailing={<ThemedText type="smallBold">{a.score}/{a.total_questions}</ThemedText>} onPress={() => router.push({ pathname: '/quiz/result', params: { attemptId: a.id } })} border={i < children.length - 1} />)}</Panel>}
+   <SectionHeading>Your answers</SectionHeading><Panel>{reviews.map((r, i) => <Row key={r.questionId} leading={<ThemedText type="smallBold" style={{ color: t.primaryPressed }}>Q{r.questionNumber}</ThemedText>} title={r.learningObjective || `Question ${r.questionNumber}`} subtitle={r.isCorrect ? 'Correct' : 'Missed'} trailing={<Icon name={r.isCorrect ? 'correct' : 'wrong'} size={19} color={r.isCorrect ? t.primary : t.danger} />} onPress={() => openReview('all', r.questionId)} border={i < reviews.length - 1} />)}</Panel>
+   {history.isError && <><ErrorState message="Linked attempts could not be loaded." /><Button variant="secondary" accessibilityLabel="Reload linked attempts" onPress={() => history.refetch()}>Try again</Button></>}
+   {start.error && <ErrorState message={start.error} />}
+   <View style={ui.actions}><Button accessibilityLabel={missed.length ? 'Review missed questions' : 'Review answers'} onPress={() => openReview(missed.length ? 'missed' : 'all')}>{missed.length ? `Review ${missed.length} missed question${missed.length === 1 ? '' : 's'}` : 'Review answers'}</Button>
+    {missed.length > 0 ? <Button variant="secondary" accessibilityLabel="Retry missed questions" disabled={start.busy} onPress={() => void start.start(lessonId, attemptId)}>{start.busy ? 'Preparing…' : 'Retry missed questions'}</Button> : <Button variant="secondary" accessibilityLabel="Back to topics" onPress={() => router.navigate({ pathname: '/subject/[id]', params: { id: attempt.subject_id, topicId: attempt.topic_id } })}>Back to topics</Button>}
+    {attempt.is_retry && <View style={ui.line}><Button style={ui.flex} variant="secondary" accessibilityLabel="Practice list" onPress={() => router.navigate('/practice')}>Practice list</Button><Button style={ui.flex} variant="secondary" accessibilityLabel="My progress" onPress={() => router.navigate('/(tabs)/progress')}>My progress</Button></View>}
+   </View>
+  </>}
  </Screen>;
 }
-function Separator() { return <View style={styles.separator} />; }
-const styles = StyleSheet.create({
- content: { paddingBottom: Spacing.five }, header: { gap: Spacing.two, paddingBottom: Spacing.three },
- scoreCard: { alignItems: 'center', gap: Spacing.one, padding: Spacing.four, borderRadius: Spacing.three },
- score: { fontSize: 48, lineHeight: 56, fontWeight: '800' },
- review: { gap: Spacing.two, padding: Spacing.three, borderRadius: Spacing.three },
- separator: { height: Spacing.two }, footer: { gap: Spacing.three, paddingTop: Spacing.three },
- link: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: Spacing.one },
- underline: { textDecorationLine: 'underline' },
-});

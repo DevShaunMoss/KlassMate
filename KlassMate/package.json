@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@expo/ui": "~58.2.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@supabase/supabase-js": "^2.119.0",
@@ -22,6 +23,7 @@
     "expo-system-ui": "~58.0.7",
     "expo-updates": "~58.0.25",
     "expo-web-browser": "~58.1.0",
+    "lucide-react-native": "^1.96.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -29,6 +31,7 @@
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0",
     "react-native-url-polyfill": "^2.0.0",
     "react-native-web": "~0.21.4",
     "react-native-worklets": "0.13.3"
@@ -52,7 +55,7 @@
     "content:check": "node scripts/generate-pilot-content.mjs --check",
     "test:database": "node --test supabase/pilot-database.test.mjs",
     "check": "npm run content:check && npm run typecheck && npm run lint && npm run test:unit && npm run test:database",
-    "test:unit": "node --experimental-strip-types --test src/lib/quiz-logic.test.mjs src/lib/auth-logic.test.mjs src/lib/learner-logic.test.mjs src/lib/math-renderer.test.mjs src/lib/product-scope.test.mjs src/lib/content-preview.test.mjs supabase/seed-content.test.mjs supabase/content-preview-migration.test.mjs supabase/finish-quiz-migration.test.mjs supabase/form1-integers-migration.test.mjs supabase/functions/username-login/request-logic.test.mjs scripts/release-config.test.cjs",
+    "test:unit": "node --experimental-strip-types --test src/lib/quiz-logic.test.mjs src/lib/auth-logic.test.mjs src/lib/learner-logic.test.mjs src/lib/math-renderer.test.mjs src/lib/product-scope.test.mjs src/lib/content-preview.test.mjs supabase/seed-content.test.mjs supabase/content-preview-migration.test.mjs supabase/finish-quiz-migration.test.mjs supabase/form1-integers-migration.test.mjs supabase/functions/username-login/request-logic.test.mjs scripts/release-config.test.cjs src/lib/design-logic.test.mjs",
     "eas-build-post-install": "node scripts/validate-release-env.cjs"
   },
   "private": true
