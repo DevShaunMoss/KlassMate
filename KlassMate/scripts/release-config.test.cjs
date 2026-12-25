@@ -31,8 +31,11 @@ test('acceptance APK retains official backend and signing source while keeping i
     assert.equal(result.android.package, config.android.package);
     assert.equal(result.extra.eas.projectId, config.extra.eas.projectId);
     assert.equal(result.extra.acceptanceTest, true);
-    process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://xmxrylvtuaulvnorganl.supabase.co';
-    assert.throws(() => require('../app.config.js')({ config }), /official KlassMate/);
+    delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+    delete process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    assert.equal(require('../app.config.js')({ config }).updates.enabled, false,
+      'EAS must resolve config before loading hosted variables; post-install validates them');
+    assert.equal(require('../package.json').scripts['eas-build-post-install'], 'node scripts/validate-release-env.cjs');
     delete process.env.KLASSMATE_BUILD_TARGET;
     delete process.env.EAS_BUILD_PROFILE;
     assert.deepEqual(require('../app.config.js')({ config }), config);
