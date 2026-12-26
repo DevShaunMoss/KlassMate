@@ -30,3 +30,13 @@ Final release review packet: `docs/MVP-FINAL-RELEASE.md`. CI for `e655e29` passe
 
 
 Final rehearsal complete: transaction `16851d7271ebd2bc85eb44de4fe06db29000da9c8a5f03b8f9d29d8489142cbd`, post-schema `857caea3867ceb6ebfcba79b5285243dcc03bf4aecc6e51a89407fa25056012b`. Native old-client/five-subject and new access/subset/history checks PASS; all fixtures rolled back. Resume next by obtaining explicit production migration + one free EAS build approval; revalidate schema/backup freshness, deploy the exact reviewed SQL, then build once. Keep PR #2 draft pending separate merge approval.
+
+## Approved deployment — active checkpoint
+
+On 26 December 2026 the owner explicitly approved rechecking backup freshness, applying the reviewed retry/freemium transaction to official KlassMate, and consuming exactly one free EAS Android build. PR #2 must remain unmerged; no charges are permitted. Freshness/schema/ledger checks and archive integrity recheck are in progress. Do not start a duplicate build on resume; inspect `tmp/design-review/approved-build-submission.json` and EAS build records first.
+
+## Approved production execution — 26 December 2026
+
+Backup freshness recheck passed: all 60 live table fingerprints, baseline schema and exact ledger matched the verified restore. Archive and exact reviewed SQL hashes rechecked. The management API first returned a transport error; read-only inspection confirmed no active migration and unchanged schema/empty new ledger, then the exact transaction succeeded on retry. Both approved migrations are now applied to official KlassMate. Expected post-schema `857caea3867ceb6ebfcba79b5285243dcc03bf4aecc6e51a89407fa25056012b` matches production; all 59 non-ledger table fingerprints remain unchanged. Only the two intended ledger rows were added. Evidence: `tmp/design-review/approved-production-migration-receipt.json`. Live temporary-learner checks are running; no EAS build submitted yet. Free allowance check: 3/15 Android builds used, zero estimated charges.
+
+Live hosted final verification PASS across all five subjects: access-map policy, signup, pause/resume, full 2/4 -> exact one-question 1/1 -> separate missed-set 2/2, immutable original answers/scores, one completion, account isolation and sign-out/in persistence. Both temporary learners removed; no curriculum changed. Evidence: `approved-hosted-final-verification.json`. Approved single free EAS build is next; inspect build records before submitting on resume.
