@@ -1,6 +1,6 @@
 # KlassMate
 
-KlassMate is an Expo learner app for Zambia's curriculum. The Form 1 pilot covers Mathematics, Physics, Biology, Chemistry and Civic Education. Each subject has a free opening lesson and lesson-scoped quiz. Completion, full-quiz results and missed-question retries are recorded separately.
+KlassMate is an Expo learner app for Zambia's curriculum. The Form 1 pilot covers Mathematics, Physics, Biology, Chemistry and Civic Education. All published Form 1 Mathematics content is free for registered learners. Physics, Biology, Chemistry and Civic Education each include a free first lesson and associated quiz; remaining content requires an active subscription. Completion, full-quiz results and missed-question retries are recorded separately.
 
 See [Pilot review and learner test script](docs/PILOT-REVIEW.md) for the five Ministry sources, migration rollout order, historical-data handling, verification limits and moderated learner tasks.
 
@@ -25,7 +25,7 @@ The root .env.example contains only the two public app variables. `supabase/func
 
 ## Curriculum and learner data
 
-The schema represents education level → subject → topic → lesson → lesson content/questions. The app pilot is Form 1; published subjects are discovered from content rows. Existing levels and records are preserved. All five opening lessons are free, while other lessons retain their existing access rules.
+The schema represents education level → subject → topic → lesson → lesson content/questions. The app pilot is Form 1; published subjects are discovered from content rows. Existing levels and records are preserved. The backend derives Form 1 Mathematics access automatically for current and future published lessons. The four freemium subjects expose only their earliest published lesson across curriculum order for free; their remaining lessons require existing active/unexpired subscription access. Drafts and other education levels remain protected.
 
 Question answer keys are in a private schema and are not returned by ordinary question queries. The server-side submit_answer RPC checks an answer for a question assigned to the learner's active quiz. finish_quiz_attempt requires every assigned question to be answered, stores the result, and records lesson completion only for a completed regular quiz. Retrying missed questions creates a separate assessment attempt and does not duplicate lesson completion.
 

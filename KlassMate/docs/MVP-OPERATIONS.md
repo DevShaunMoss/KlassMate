@@ -2,6 +2,12 @@
 
 The five-subject Form 1 MVP uses the existing official application and database. Historical filenames and SQL installation identifiers containing `pilot` remain stable migration identifiers.
 
+## Current final MVP state — 26 December 2026
+
+The owner accepted the redesigned learner UI/UX and explicitly approved the final retry/freemium migrations plus one free consolidated EAS build. Both migrations are now deployed to the official project, with backup freshness, full native restore/rehearsal, production schema and row preservation verified. Current policy: all published F1 Mathematics free automatically; only the first published ordered lesson/quiz in each of PHY/BIO/CHE/CIV free; remaining content uses active/unexpired subscriptions. Live final checks passed in all five subjects and temporary learners were removed.
+
+The consolidated `acceptance` build uses the official package/key and `preview` environment, with OTA disabled to keep the reviewed bundle fixed. [Download the finished consolidated APK](https://expo.dev/artifacts/eas/3ejG8pjjYVzocEswUEjNncNQT8ME_q0oUKOGoOPiqhU.apk) · [build record](https://expo.dev/accounts/shaunmosss/projects/KlassMate/builds/a8edc232-db4c-4477-85bf-672ef326a594), source `6f3b488`. Exactly one approved free build consumed; 11/15 Android builds remain, zero estimated charges. See [final release review](MVP-FINAL-RELEASE.md) and [persistent checkpoint](MVP-FINAL-CHECKPOINT.md). Do not submit another build or merge PR #2 without further approval. The dated 23 December deployment/build evidence below remains historical.
+
 ## Official identities
 
 - Supabase: `KlassMate`, project `uccycvuumjhfrxfnvyzo`, organization `Klassmate` (`rcawdksdbrhpmxiciaot`). KlassMate Legacy is excluded.

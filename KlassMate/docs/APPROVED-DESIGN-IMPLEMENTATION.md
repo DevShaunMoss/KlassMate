@@ -1,8 +1,8 @@
 # Approved native design implementation
 
-The owner has now physically tested and accepted the MVP UI/UX (reported 26 December 2026). Final launcher/startup branding, Form 1 freemium policy and content-ingestion preparation are tracked in [the persistent checkpoint](MVP-FINAL-CHECKPOINT.md). Production migrations, the consolidated APK and merge require new explicit approval.
+The owner has physically tested and accepted the MVP UI/UX (reported 26 December 2026). Final launcher/startup branding, Form 1 freemium policy and content-ingestion preparation are tracked in [the persistent checkpoint](MVP-FINAL-CHECKPOINT.md). The owner subsequently approved the reviewed production migrations and exactly one free consolidated APK build; both migrations are deployed/verified and the APK is finished. PR #2 remains draft/unmerged, requiring separate approval.
 
-For the current 25 December acceptance build, explicit permission to use the unified official backend, and migration/build status, see [Android acceptance testing](ANDROID-ACCEPTANCE-TESTING.md). The report below records the original 24 December implementation run.
+For the current consolidated APK download, explicit permission to use the unified official backend, and migration/build evidence, see [Android acceptance testing](ANDROID-ACCEPTANCE-TESTING.md). The report below is historical: it records the original 24 December implementation run and its then-outstanding blockers. Current checkpoints supersede those historical statuses and the former isolated-hosted-project recommendation; one official hosted database is retained.
 
 24 December 2026 · local branch `codex/approved-native-design`
 

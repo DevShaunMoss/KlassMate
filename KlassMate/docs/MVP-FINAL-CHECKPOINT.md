@@ -1,46 +1,48 @@
 # Final MVP checkpoint
 
-Updated 26 December 2026. Branch `codex/approved-native-design`, draft PR #2.
+Updated 26 December 2026. Branch `codex/approved-native-design`; [PR #2](https://github.com/DevShaunMoss/KlassMate/pull/2) remains open, draft and unmerged.
 
-## Owner decisions
+## Current state — do not repeat completed actions
 
-The owner reports physical testing and approves the UI/UX in APK build `275bb278-5caf-4a2d-9226-80313cd818f8` (source `110bb6e`). The existing learner screens/interactions are accepted. Final scope: original KlassMate launcher/startup branding; all published F1 Mathematics free; first published ordered lesson only free in each of PHY/BIO/CHE/CIV; safe content-ingestion preparation.
+The owner approved production migration deployment and exactly one free EAS build. Both reviewed migrations are applied and verified on official KlassMate. The consolidated APK is **FINISHED**. Do not run the transaction again, create another build, publish an OTA update or merge the PR without further approval.
 
-Facebook stays disabled. Only official Supabase `uccycvuumjhfrxfnvyzo`; Legacy excluded. No new hosted project. No production migrations, PR merge or additional EAS build until explicit approval of the prepared result. Fresh verified backup and successful full restore rehearsal required before migrations. Do not reset or seed production.
+- Build: `a8edc232-db4c-4477-85bf-672ef326a594`, source `6f3b488dd9bcabc4a2695252bf661fd48f3d0554`.
+- [Download consolidated APK](https://expo.dev/artifacts/eas/3ejG8pjjYVzocEswUEjNncNQT8ME_q0oUKOGoOPiqhU.apk) · [EAS build](https://expo.dev/accounts/shaunmosss/projects/KlassMate/builds/a8edc232-db4c-4477-85bf-672ef326a594).
+- Free-plan usage after completion: 4/15 Android builds used, **11 remaining**, estimated total/overage **0 cents**. Exactly one build consumed by this approval. An initial source upload failed before job creation; build records and unchanged usage were verified before retry.
+- Downloaded artifact verification PASS: official package/release signature/backend, final access RPC/wordmark assets, adaptive background/foreground/monochrome links, native themed splash and OTA disabled. Extracted launcher/adaptive/splash images visually inspected. APK SHA-256 `3da202d7c5610b6a1a3bbcc214dfc78519e598569e4c612bc2b247f4fd6799bf`, 109,779,189 bytes; receipt `tmp/design-review/consolidated-apk-verification.json`.
 
-## Implementation checkpoint
+## Owner decisions and implementation
 
-- Original asset source copied with hash; standard/adaptive/monochrome icons and transparent themed startup assets implemented. Circle safe-zone tests pass; native config introspection passes.
-- Native splash plus one-time 220 ms React Native fade/scale transition implemented, reduced-motion and image/layout/session readiness handled. Final TypeScript/lint pass after lifecycle review fixes.
-- Canonical access policy, RLS/RPC enforcement and client server-access map implemented in pending `20261226000000_form1_freemium_access.sql`. Existing three-argument RPC preserved. Updated access/subscription help copy only; accepted layouts retained.
-- Offline content validator/compiler and publication/diagram staging gates implemented. No curriculum generated, imported or published.
-- Combined guarded forward migration generator prepared. Both migrations pending and retry-already-applied paths tested. Existing row/ledger fingerprints preserved; drift/replay/mutation rollback tested.
-- `npm run check`: PASS 51 unit/tooling tests + 10 database tests. Expo Doctor PASS 20/20. Final Android/Hermes export PASS (3813 modules, 6.8 MB bundle). Native branding/runtime acceptance awaits approved consolidated APK.
-- Fresh user-created backup `20261226-150110`: archive verified, SHA-256 `bf869e5133ffde667c878c70a4b32741b5752c7380731fa1fd5a5d41730459ab`. Full native restore and exact migration rehearsal PASS: 60 tables, 724 schema/permission objects, 16 roles / 25 memberships; all existing rows preserved and two new ledger entries only. Production migrations remain unapplied; see `MVP-BACKUP-STATUS.md`.
+The owner physically tested and accepted the redesigned learner UI/UX in prior APK `275bb278-5caf-4a2d-9226-80313cd818f8` (source `110bb6e`). Accepted learner layouts/interactions remain preserved. Final app implementation is `e655e29`; later source commits add operational tests/evidence/docs.
 
-## Resume points
+- Original high-quality KlassMate artwork reused with provenance; standard, adaptive foreground/background and monochrome launcher icons; circular safe-zone checks pass. Default Expo artwork is excluded from the build upload.
+- Transparent official mark/wordmark, themed native splash and one-time 220 ms React Native fade/scale handoff, with reduced motion and image/layout/font/session readiness.
+- All published Form 1 Mathematics content and associated quizzes/practice automatically free to registered learners at the correct level, including future lessons. PHY/BIO/CHE/CIV each have only the first published ordered lesson/quiz free; remaining content requires an active/unexpired existing subscription.
+- One canonical backend predicate governs content/question RLS, activity, quiz starts/submissions/retries and `get_lesson_access`. Three-argument old-client RPC remains compatible; exact four-argument retry is deployed. Old UI raw-flag lock labels need the new APK.
+- Offline draft-first content validator/compiler supports stable IDs, ordering, duplicates, publication gates and safe append-only incremental imports. No curriculum generated, imported or published. Diagram publication waits for protected Storage and native rendering integration.
 
-Read this file plus `docs/ANDROID-ACCEPTANCE-TESTING.md`, `docs/APPROVED-DESIGN-IMPLEMENTATION.md`, `AGENTS.md`. Inspect git status without discarding changes. Existing untracked `supabase/production_publish_topic_1_1_numbers.sql` belongs to prior work and must stay untouched.
+Official Supabase `uccycvuumjhfrxfnvyzo` and official Expo package/key only. KlassMate Legacy untouched; no new hosted project; Facebook disabled. No payment, plan upgrade, production content import or merge performed.
 
-Retry migration `20261224000000` remains absent on production at task start. `scripts/prepare-mvp-final-upgrade.mjs` prepares the combined reviewed deployment from the verified restored schema hash and actual migration ledger. Historical baseline migration ledger gaps must not be repaired/replayed.
+## Backup and production execution — complete
 
-Prior build and API tests are recorded in the Android acceptance document; approval is owner's report, not a new agent screenshot run. Final branding/access build has not been requested or consumed.
+Protected backup `C:\Users\ADMIN\.klassmate-backups\20261226-150110`, archive SHA-256 `bf869e5133ffde667c878c70a4b32741b5752c7380731fa1fd5a5d41730459ab`. Complete native PostgreSQL 17.12 / actual Supabase Vault 0.3.1 restore passed without exclusions/substitutes: all 60 table fingerprints, 724 application schema/permission objects, 16 roles and 25 memberships matched. Exact transaction and old/new client workflows rehearsed; fixtures rolled back; temporary local database/VM stopped.
 
-Final release review packet: `docs/MVP-FINAL-RELEASE.md`. CI for `e655e29` passed. Final archive inspection: 133 files / 1,321,077 bytes, no authored curriculum/default starter artwork/secrets/backups. Independent access/startup review found no material issues. Do not start EAS or apply production SQL until approval.
+Immediately before deployment, all 60 live table fingerprints, schema, actual ledger, archive and reviewed SQL hashes matched the verified baseline. Only `20261224000000_precise_question_retries.sql` and `20261226000000_form1_freemium_access.sql` executed, in the exact guarded transaction SHA-256 `16851d7271ebd2bc85eb44de4fe06db29000da9c8a5f03b8f9d29d8489142cbd`. Production post-schema matches rehearsal: `857caea3867ceb6ebfcba79b5285243dcc03bf4aecc6e51a89407fa25056012b`. All 59 non-ledger tables unchanged; exactly two intended ledger rows added. Historical baseline ledger gaps remain untouched.
 
+A first management API request returned a transport error. Read-only checks established no active migration and unchanged schema/ledger before retrying the exact transaction successfully. Never blindly retry SQL after a transport error. Never run `db reset`, seed, replay historical foundation migrations or use `db push --include-all` against official KlassMate.
 
-Final rehearsal complete: transaction `16851d7271ebd2bc85eb44de4fe06db29000da9c8a5f03b8f9d29d8489142cbd`, post-schema `857caea3867ceb6ebfcba79b5285243dcc03bf4aecc6e51a89407fa25056012b`. Native old-client/five-subject and new access/subset/history checks PASS; all fixtures rolled back. Resume next by obtaining explicit production migration + one free EAS build approval; revalidate schema/backup freshness, deploy the exact reviewed SQL, then build once. Keep PR #2 draft pending separate merge approval.
+## Verification — complete except final phone checks
 
-## Approved deployment — active checkpoint
+- `npm run check`: PASS, 51 unit/tooling + 10 isolated database tests, TypeScript, lint and content consistency. Final startup TypeScript/lint PASS. CI passed for implementation and build source.
+- Expo Doctor PASS 20/20, native config introspection and final Android/Hermes export PASS (3813 modules, 6.8 MB bundle). Archive review excludes secrets, backups, backend SQL, authored curriculum and starter artwork.
+- Future Mathematics, four-subject subscription enforcement/expiry, anonymous/wrong-level/draft denial, exact retry/history/one-completion/privacy, forward-SQL drift/replay/tamper and content-import preservation tests PASS.
+- Native full-restore old-client/new-policy checks PASS; fixtures rolled back.
+- Live hosted designated-test-learner checks PASS in MAT/PHY/BIO/CHE/CIV: signup, access map, pause/resume, full 2/4 → exact one-question 1/1 → separate missed-set 2/2, immutable original answers/scores, one completion, learner isolation and password sign-out/in persistence. Both temporary learners removed; post-cleanup table fingerprints matched post-migration state.
 
-On 26 December 2026 the owner explicitly approved rechecking backup freshness, applying the reviewed retry/freemium transaction to official KlassMate, and consuming exactly one free EAS Android build. PR #2 must remain unmerged; no charges are permitted. Freshness/schema/ledger checks and archive integrity recheck are in progress. Do not start a duplicate build on resume; inspect `tmp/design-review/approved-build-submission.json` and EAS build records first.
+## Resume and delivery
 
-## Approved production execution — 26 December 2026
+Inspect git status first; preserve pre-existing untracked `supabase/production_publish_topic_1_1_numbers.sql`. Read [release report](MVP-FINAL-RELEASE.md), [Android acceptance](ANDROID-ACCEPTANCE-TESTING.md), [backup status](MVP-BACKUP-STATUS.md), [branding](BRANDING.md) and [content workflow](CONTENT-INGESTION.md).
 
-Backup freshness recheck passed: all 60 live table fingerprints, baseline schema and exact ledger matched the verified restore. Archive and exact reviewed SQL hashes rechecked. The management API first returned a transport error; read-only inspection confirmed no active migration and unchanged schema/empty new ledger, then the exact transaction succeeded on retry. Both approved migrations are now applied to official KlassMate. Expected post-schema `857caea3867ceb6ebfcba79b5285243dcc03bf4aecc6e51a89407fa25056012b` matches production; all 59 non-ledger table fingerprints remain unchanged. Only the two intended ledger rows were added. Evidence: `tmp/design-review/approved-production-migration-receipt.json`. Live temporary-learner checks are running; no EAS build submitted yet. Free allowance check: 3/15 Android builds used, zero estimated charges.
+Receipts in ignored `tmp/design-review/`: `approved-freshness-receipt.json`, `approved-production-migration-receipt.json`, `approved-hosted-final-verification.json`, `approved-post-smoke-preservation.json`, `approved-build-final.json`, `approved-eas-usage-after.json`, `consolidated-apk-verification.json`. Protected backup, SQL and connection material stay outside Git. Never log credentials.
 
-Live hosted final verification PASS across all five subjects: access-map policy, signup, pause/resume, full 2/4 -> exact one-question 1/1 -> separate missed-set 2/2, immutable original answers/scores, one completion, account isolation and sign-out/in persistence. Both temporary learners removed; no curriculum changed. Evidence: `approved-hosted-final-verification.json`. Approved single free EAS build is next; inspect build records before submitting on resume.
-
-## Consolidated build submitted — do not duplicate
-
-Approved single EAS build `a8edc232-db4c-4477-85bf-672ef326a594` is submitted from source `6f3b488dd9bcabc4a2695252bf661fd48f3d0554`. Build page: https://expo.dev/accounts/shaunmosss/projects/KlassMate/builds/a8edc232-db4c-4477-85bf-672ef326a594. First upload failed before job creation; usage/build list confirmed no credit used before retry. Monitor this ID only. Production migration and hosted final tests are complete. PR stays unmerged. Resume with `approved-deployment-progress.json` and `approved-build-current.json`; verify the downloaded artifact and allowance after completion.
+Delivery evidence and APK link are recorded in the release/acceptance documents and PR #2. Remaining: owner confirms final launcher masks, cold/warm startup, reduced motion, light/dark and access presentation on the phone. Native changes require this fresh APK; no OTA was published, and acceptance OTA is disabled. Install over the official APK with the same key; do not uninstall or clear data. PR merge requires separate approval.

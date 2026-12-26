@@ -4,22 +4,22 @@ Updated 26 December 2026. Branch: `codex/approved-native-design`. This document 
 
 ## Owner acceptance and final follow-up
 
-On 26 December 2026 the owner reported physical testing of the latest APK linked above and approved the redesigned UI/UX and MVP learner experience. This is recorded as owner acceptance, not an additional agent screenshot run. The requested final follow-up is original launcher/startup branding and the new Form 1 access policy. Those changes need one consolidated signed APK after approval; the previous download does not contain them.
+On 26 December 2026 the owner reported physical testing of prior APK `275bb278-5caf-4a2d-9226-80313cd818f8` and approved the redesigned UI/UX and MVP learner experience. This is recorded as owner acceptance, not an additional agent screenshot run. The final original launcher/startup branding and Form 1 access policy are included in the consolidated APK below; they still need owner phone confirmation.
 
-Final preparation/status: [MVP checkpoint](MVP-FINAL-CHECKPOINT.md), [branding](BRANDING.md), [backup and migration rehearsal](MVP-BACKUP-STATUS.md), [content ingestion](CONTENT-INGESTION.md). Existing learner layouts/interactions are preserved. All published Mathematics content is free after the pending policy migration; only the opening lesson/quiz in each other pilot subject is free. The new client uses server access metadata, so migration deployment must precede release of its APK.
+Final status: [MVP checkpoint](MVP-FINAL-CHECKPOINT.md), [branding](BRANDING.md), [backup and migration rehearsal](MVP-BACKUP-STATUS.md), [content ingestion](CONTENT-INGESTION.md). Existing learner layouts/interactions are preserved. The deployed backend makes all published Form 1 Mathematics content free automatically, including future content; only the first published ordered lesson/quiz across each of PHY/BIO/CHE/CIV is free. Remaining content in those subjects requires the existing active/unexpired subscription. The new client uses the deployed `get_lesson_access` RPC.
 
-The owner requires renewed explicit approval before production migrations, a further EAS build, or merging PR #2. Facebook remains disabled. No further build was consumed during final preparation. Detailed tests/asset inspection below describe the previous acceptance build unless explicitly marked as final follow-up.
+The owner approved and this task completed both reviewed production migrations and exactly one free consolidated EAS build. No further build, migration or merge is authorised; PR #2 remains draft and unmerged. Facebook remains disabled. No new hosted project, paid resource or production content import was used. Historical prior-build evidence is labelled below.
 
 ## Build and environment
 
-- APK download: [KlassMate acceptance APK](https://expo.dev/artifacts/eas/Gm9ot9tONGIsAq-NlJ3tLLVoROSIs3I6cqCeMnCdRrY.apk). [Finished EAS build](https://expo.dev/accounts/shaunmosss/projects/KlassMate/builds/275bb278-5caf-4a2d-9226-80313cd818f8), source commit `110bb6eecaeacc8796bc3bec7db5e196f2aefa9b`, version `1.0.0` / code `1`. Cloud Gradle release assembly and downloaded APK verification passed.
+- APK download: [consolidated KlassMate APK](https://expo.dev/artifacts/eas/3ejG8pjjYVzocEswUEjNncNQT8ME_q0oUKOGoOPiqhU.apk). [Finished EAS build](https://expo.dev/accounts/shaunmosss/projects/KlassMate/builds/a8edc232-db4c-4477-85bf-672ef326a594), source commit `6f3b488dd9bcabc4a2695252bf661fd48f3d0554`, version `1.0.0` / code `1`. Finished 26 December at 16:17 Africa/Lusaka. Downloaded artifact inspection passed.
 - Expo: `@shaunmosss/KlassMate`, project `42ae4415-7f36-47b8-b820-4f1d6c69fba4`.
 - Android identity: `com.shaunmosss.KlassMate`; official remote JKS credentials `RHKi9dzzRe`.
 - EAS profile: `acceptance`, internal standalone release APK, medium Android worker, `preview` environment, `acceptance` channel. OTA updates are disabled for this profile so the installed acceptance bundle stays fixed. Expo Go and Metro are not required.
 - Backend: official KlassMate `uccycvuumjhfrxfnvyzo`, explicitly authorised by the owner on 25 December. No separate project or hosted test database is being created. KlassMate Legacy is excluded.
 - Testing writes real records to the official database. Use only a designated test learner. Existing learner accounts are not test fixtures. The app continues to enforce server grading, access rules and RLS.
 - Facebook stays disabled. No payment, plan upgrade, Play Store submission or PR merge is authorised.
-- EAS allowance checked after this build on 26 December: Free plan, **3/15 Android builds used, 12 remaining, estimated charges zero**, period ending 1 January 2027. One build was consumed for the redesign.
+- EAS allowance checked after this build on 26 December: Free plan, **4/15 Android builds used, 11 remaining, estimated charges zero**, period ending 1 January 2027. Exactly one additional build consumed by the final approval (3 → 4). The first source upload failed before job creation; unchanged usage/build history was checked before retry.
 
 ## Installation and compatibility
 
@@ -28,7 +28,7 @@ The previous official APK's SHA-256 signing-certificate digest matches EAS:
 
 The acceptance APK retains the same package and key, so it replaces the installed official KlassMate application; it is not a side-by-side app. The particular APK on your phone has not been inspected. A debug-signed or differently signed installation may be incompatible.
 
-Once the verified link is present:
+Install the linked consolidated APK:
 
 1. Save the current APK/build link and note whether your current learner has any unsent work.
 2. Download the acceptance APK on your Android phone. Allow APK installation from your browser if Android asks, then install over KlassMate.
@@ -37,38 +37,40 @@ Once the verified link is present:
 5. If an existing learner session is restored, sign out before testing. Register a clearly labelled test learner or sign in to the designated acceptance learner.
 6. Run the functional and visual checks below and record the phone model, Android version and screenshot evidence.
 
-A fresh APK is necessary because native SVG and appearance configuration changed. The previous APK cannot receive these native changes through an Expo JavaScript update.
+A fresh APK is necessary for native launcher/adaptive/monochrome icons, splash and appearance/native dependency configuration. The previous APK cannot receive these native changes through an Expo JavaScript update. No OTA was published; acceptance OTA stays disabled.
 
 ## Database migration safeguards
 
-Required migration: `supabase/migrations/20261224000000_precise_question_retries.sql`.
+Applied migrations: `supabase/migrations/20261224000000_precise_question_retries.sql` and `20261226000000_form1_freemium_access.sql`.
 
 It adds the four-argument `start_lesson_quiz` overload for an exact subset of missed questions, keeps the three-argument RPC used by existing APKs, verifies ownership/access/lineage, and retains original answers, scores and completion evidence. It contains no content rewrite or existing-row update/delete. Local database tests verify compatibility and preservation.
 
-Hosted migration status: **backup and complete native restore/rehearsal passed; awaiting explicit production approval**. The hosted ledger inspection confirmed the new version is absent; historical `20261112`/`20261113` baseline ledger entries also remain absent. Do not replay those historical migrations or use `db push --include-all`, `db reset`, or a seed against the official project.
+Hosted migration status: **owner-approved, applied and verified**. A fresh protected backup, complete native PostgreSQL/Vault restore and exact transaction rehearsal passed. Immediately before deployment, all 60 live table fingerprints, baseline schema and actual ledger matched the verified backup. Both reviewed versions were applied atomically; all 59 non-ledger tables remained unchanged and only two intended ledger entries were added. Production schema matches the rehearsal. Historical `20261112`/`20261113` baseline ledger gaps remain untouched. Do not replay them or use `db push --include-all`, `db reset`, or a seed against the official project.
 
-The forward deployment must stop if the backup/restore verification fails, if the reviewed schema changes, or if a destructive operation becomes necessary. Apply only the reviewed retry migration in a guarded transaction after successful local rehearsal. Preserve and compare existing data before and after.
+The deployed freemium migration centralises content, questions, activity and quiz/retry access and adds the client access-map RPC. No raw free-flag updates or existing content/learner rewrites were performed. Future deployments must repeat backup/restore, freshness/schema, explicit approval and before/after preservation checks. See [backup evidence](MVP-BACKUP-STATUS.md).
 
 ## Executed checks
 
 - [x] Git remote, branch, main comparison and official project identity inspected.
 - [x] Original 58 reference states reviewed during implementation; reference HTML is still accessible locally.
-- [x] TypeScript, lint, content consistency, **44 unit tests and 7 isolated database tests passed**. GitHub CI also passed.
+- [x] Final TypeScript, lint, content consistency, **51 unit/tooling tests and 10 isolated database tests passed**. GitHub CI also passed for implementation and build source.
 - [x] Expo Doctor retry passed **20/20**. The initial attempt passed 18/20 because two Expo API requests timed out.
 - [x] Existing APK signature verified against the official EAS keystore; no credentials were replaced or downloaded.
-- [x] Hosted migration history inspected without applying migrations.
+- [x] Actual hosted migration history inspected; historical baseline gaps preserved.
 - [x] Fresh backup restored and compared: 60 tables, matching schema/permissions/roles; exact combined migration rehearsed locally.
-- [ ] Retry migration applied to official database.
+- [x] Both reviewed retry and freemium migrations applied to the official database after approval and freshness checks; schema/data preservation verified.
 - [x] Hosted baseline workflow passed on 26 December for all five subjects: signup, 3/4 full scores, 1/1 missed-set retries, refresh, sign-out/in persistence and learner isolation. Both temporary test learners were removed. This used the existing three-argument RPC, not the new subset overload.
-- [ ] Hosted exact one-question subset workflow after migration.
-- [x] New APK cloud build and artifact verification: official package/label, release mode, matching signing certificate, embedded JS bundle, official backend and OTA disabled.
-- [x] Owner reports physical-device testing and accepts the redesigned MVP UI/UX. New branding/access changes still await a consolidated APK and device confirmation.
+- [x] Hosted final five-subject journey after migration: access RPC, full 2/4 → exact one-question 1/1 → separate missed-set 2/2, pause/resume, immutable original answers/scores, one completion, account isolation and sign-out/in persistence. Both temporary learners removed; post-cleanup fingerprints match.
+- [x] Future Mathematics, all four later freemium subjects, active/expired/pending/cancelled subscription, wrong-level/draft/anonymous denial and old-client compatibility regressions in isolated/native restored databases. No production lesson fixtures or subscription changes used for these cases.
+- [x] Consolidated cloud build finished using official identity and frozen existing signing credentials; exactly one free build consumed.
+- [x] Consolidated downloaded APK verification: official package/certificate/release mode, embedded final backend/access/branding markers, OTA disabled; native adaptive/monochrome/splash resources and compiled layer links verified, extracted launcher/adaptive/splash images visually inspected. See current receipt below.
+- [x] Owner reports physical-device testing and accepts the previous redesigned MVP UI/UX. Consolidated branding/access phone confirmation remains outstanding.
 
 Local database tests execute all five opening subjects, four-question quizzes, pause/resume, immutable answers, 2/4 full result and 2/2 retry, exact one-question retry, duplicate-request handling, unchanged original score, one completion, account isolation and upgrade preservation. These are PostgreSQL/PGlite tests; they do not establish native UI behaviour or hosted Auth behaviour.
 
 ## Screen-by-screen visual checklist
 
-Compare against the approved `Design-reference.html` in the extracted handoff, not against a newly designed mockup. Capture both themes at the phone's actual dimensions; 320, 360 and 396 dp layouts and large text need coverage where devices permit. Record any untested width instead of marking it passed.
+Compare against the approved `Design-reference.html` in the extracted handoff, not against a newly designed mockup. Capture both themes at the phone's actual dimensions; 320, 360 and 396 dp layouts and large text need coverage where devices permit. Record any untested width instead of marking it passed. The owner's overall prior UI/UX acceptance is recorded above; the table tracks individual screenshot/agent evidence, which was not supplied per state.
 
 | Reference | Screen / state | Expected result | Native verification |
 | --- | --- | --- | --- |
@@ -128,7 +130,7 @@ Do not reset the database, delete learner history or reverse the additive migrat
 
 ## Known limitations
 
-Actual native screenshots, keyboard/safe-area behaviour, process restart and physical-phone journey are not yet verified. Prior preview launches were blocked by automatic approval review; that restriction was respected. The old emulator was unresponsive and local Gradle downloading timed out. EAS cloud compilation is used for this request.
+The owner has accepted the prior redesigned learner UI/UX on their phone. Individual screenshots/widths were not supplied, and the final launcher masks, startup animation, reduced motion, theme handoff and free/premium presentation still need confirmation on this consolidated APK. Prior local preview launches were blocked by automatic approval review; that restriction was respected. The old emulator was unresponsive and local Gradle downloading timed out. The consolidated EAS cloud build succeeded.
 
 The static preview includes demonstration learners, extra lessons and subscription details. Only genuine authorised content appears in the app. Review notes may show the complete source lesson rather than the preview's short excerpt. Teacher/content approval remains separate from UI acceptance.
 
@@ -142,12 +144,22 @@ From local PowerShell in the app directory:
 .\scripts\backup-official-database.ps1 -PostgresBin .\tmp\native-pg17\pgsql\bin -RootCertificate C:\Users\ADMIN\Desktop\Projects\Klassmate\KlassMate\tmp\design-review\supabase-ca.crt
 ```
 
-The owner subsequently provided a fresh backup at `C:\Users\ADMIN\.klassmate-backups\20261226-150110`. See the current backup/rehearsal status linked above. Archive verification, a complete native restore and schema/data comparison must pass before the migration. `scripts/prepare-retry-upgrade.mjs` prepares the forward transaction for the verified schema hash. Its wrong-schema rejection, replay rejection and row-preservation checks passed separately in isolated PGlite. That result does not verify a hosted backup.
+The owner subsequently provided a fresh backup at `C:\Users\ADMIN\.klassmate-backups\20261226-150110`. Archive verification, complete native restore, schema/data comparison and exact combined migration rehearsal passed; the approved production transaction then completed as recorded above. The earlier isolated PGlite checks were supplemented by the successful full native restore and hosted verification.
 
-Until migration deployment, full quizzes and ordinary missed-set retries work. The exact single-question practice action reports that the server update is pending. Subscription transitions and physical-phone acceptance are still unverified.
+That historical migration blocker is resolved: the exact subset and freemium migrations are now deployed and hosted checks pass. Subscription transitions were tested locally/native restored; their physical-phone presentation still needs final confirmation. The prior learner UI/UX acceptance remains recorded separately.
 
 
-## Verified APK receipt
+## Verified consolidated APK receipt
+
+- Build `a8edc232-db4c-4477-85bf-672ef326a594`, source `6f3b488dd9bcabc4a2695252bf661fd48f3d0554`, finished 26 December 2026 at 16:17 Africa/Lusaka.
+- Version `1.0.0` / code `1`, standalone internal release, **109,779,189 bytes**.
+- APK SHA-256: `3da202d7c5610b6a1a3bbcc214dfc78519e598569e4c612bc2b247f4fd6799bf`.
+- Official package/label, non-debuggable mode and matching signing certificate verified with Android SDK `aapt` / `apksigner`. Embedded Hermes bundle has official Supabase URL, final access RPC and final brand asset markers. Manifest confirms OTA disabled.
+- `aapt2` compiled resources confirm standard/round/adaptive icons, background/foreground/monochrome layer links, native light/dark splash and React Native mark/wordmarks. Extracted launcher, adaptive foreground and native splash visually inspected; this is asset inspection, not phone execution.
+- Evidence: ignored `consolidated-apk-verification.json`, `consolidated-apk-signature.txt`, `consolidated-apk-manifest.txt`, `consolidated-apk-resources-values.txt`, `consolidated-adaptive-xml.txt`, `approved-build-final.json`, `approved-eas-usage-after.json` in `tmp/design-review/`.
+- Exactly one free build consumed by the final approval, **11 Android builds remaining; zero estimated charges**.
+
+## Historical previous APK receipt — owner accepted UI/UX
 
 - Build: `275bb278-5caf-4a2d-9226-80313cd818f8`, finished 26 December 2026 at 12:08 Africa/Lusaka.
 - Application source: `110bb6eecaeacc8796bc3bec7db5e196f2aefa9b`; subsequent documentation commits do not change the APK.

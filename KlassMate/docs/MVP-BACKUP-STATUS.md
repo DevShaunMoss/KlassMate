@@ -53,4 +53,4 @@ The combined transaction executed only against the disposable `klassmate_rehears
 - `scripts/verify-restored-final-mvp.sql` passed future Mathematics with expired subscription, later-topic lesson-one premium denial in all four other subjects despite raw free flags, active-subscriber access, exact one-question and full-missed retries, unchanged original 2/4 history after 2/2 retry and one completion. All fixtures rolled back.
 - Evidence: ignored `tmp/design-review/final-restore-comparison.json`, `final-native-rehearsal-receipt.json`, native SQL outputs and protected restore logs.
 
-Production migrations remain **unapplied**. Revalidate the official schema/ledger and backup freshness before any approved deployment; unexpected changes require a refreshed backup/rehearsal. No consolidated EAS build or merge was performed.
+Production migrations are **applied and verified** after the approved immediate freshness recheck; see the current result above. The consolidated free EAS build is finished and PR #2 remains unmerged. Future migrations require renewed backup/freshness verification, rehearsal and approval; unexpected changes require a refreshed backup/rehearsal.
