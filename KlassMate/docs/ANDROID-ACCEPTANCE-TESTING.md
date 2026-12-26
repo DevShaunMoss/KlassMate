@@ -45,7 +45,7 @@ Required migration: `supabase/migrations/20261224000000_precise_question_retries
 
 It adds the four-argument `start_lesson_quiz` overload for an exact subset of missed questions, keeps the three-argument RPC used by existing APKs, verifies ownership/access/lineage, and retains original answers, scores and completion evidence. It contains no content rewrite or existing-row update/delete. Local database tests verify compatibility and preservation.
 
-Hosted migration status: **pending verified fresh backup and native restore rehearsal**. The hosted ledger inspection confirmed the new version is absent; historical `20261112`/`20261113` baseline ledger entries also remain absent. Do not replay those historical migrations or use `db push --include-all`, `db reset`, or a seed against the official project.
+Hosted migration status: **backup and complete native restore/rehearsal passed; awaiting explicit production approval**. The hosted ledger inspection confirmed the new version is absent; historical `20261112`/`20261113` baseline ledger entries also remain absent. Do not replay those historical migrations or use `db push --include-all`, `db reset`, or a seed against the official project.
 
 The forward deployment must stop if the backup/restore verification fails, if the reviewed schema changes, or if a destructive operation becomes necessary. Apply only the reviewed retry migration in a guarded transaction after successful local rehearsal. Preserve and compare existing data before and after.
 
@@ -57,7 +57,7 @@ The forward deployment must stop if the backup/restore verification fails, if th
 - [x] Expo Doctor retry passed **20/20**. The initial attempt passed 18/20 because two Expo API requests timed out.
 - [x] Existing APK signature verified against the official EAS keystore; no credentials were replaced or downloaded.
 - [x] Hosted migration history inspected without applying migrations.
-- [ ] Fresh backup restored and compared.
+- [x] Fresh backup restored and compared: 60 tables, matching schema/permissions/roles; exact combined migration rehearsed locally.
 - [ ] Retry migration applied to official database.
 - [x] Hosted baseline workflow passed on 26 December for all five subjects: signup, 3/4 full scores, 1/1 missed-set retries, refresh, sign-out/in persistence and learner isolation. Both temporary test learners were removed. This used the existing three-argument RPC, not the new subset overload.
 - [ ] Hosted exact one-question subset workflow after migration.

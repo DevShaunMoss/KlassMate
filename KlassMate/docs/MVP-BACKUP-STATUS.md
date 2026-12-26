@@ -4,11 +4,13 @@
 
 ## Current result
 
-A fresh backup connection was attempted using the official session pooler, database-password authentication and `sslmode=verify-full` with the documented Supabase CA certificate. TLS verification succeeded, but database authentication failed (`password authentication failed for user postgres`). The available secure local credential source did not provide a usable single database password. Further credential attempts were stopped.
+The owner successfully created a fresh protected backup at `C:\Users\ADMIN\.klassmate-backups\20261226-150110`. Independent archive verification passed: SHA-256 `bf869e5133ffde667c878c70a4b32741b5752c7380731fa1fd5a5d41730459ab`, empty dump/role error logs, required archived table data, password-free role definitions, readable catalogue and complete stream decompression.
 
-No fresh archive was created, so archive verification and full native restore verification have **not** passed. No production migration, content update, account change, EAS build or merge was performed by this backup task. Previous backups are retained but do not satisfy the fresh-backup requirement for the current deployment.
+Full native PostgreSQL 17.12 / real Supabase Vault 0.3.1 restore rehearsal **passed**. The complete archive restored with `--exit-on-error`, without exclusions or substitutes. All 60 table fingerprints, 724 application schema/permission entries, 16 roles and 25 memberships match the official read-only snapshots. The initial comparison helper treated JSON key order as a difference; semantic deep comparison confirmed identical values and the schema SHA-256 matched exactly. No production settings or data were changed.
 
-## Secure next step
+The earlier automatic password-authentication attempt failed and was stopped. The successful owner-created backup supersedes that earlier credential blocker; a new backup is not currently requested.
+
+## Backup procedure for future refreshes
 
 Enter the current official database password only at the local secure PowerShell prompt. Do not paste it into chat, a command argument, a committed file or a log.
 
@@ -33,3 +35,18 @@ After successful completion, supply the protected backup directory path. Verify 
 ## Approval gates
 
 The owner requires explicit approval before applying production migrations, consuming the consolidated EAS build, or merging PR #2. Backup/restore success is a prerequisite to migration approval, not a replacement for it. Do not use `db reset`, replay historical foundation migrations, or run `db push --include-all` against the official project. Deploy only the reviewed forward migration set after approval. Preserve learner accounts, original answers/scores, progress, completion records and content.
+
+
+## Exact local migration rehearsal — passed
+
+The combined transaction executed only against the disposable `klassmate_rehearsal` database. Both missing migration versions committed locally. Existing learner/content/platform rows in all 59 non-ledger tables stayed byte-for-byte equivalent under canonical row fingerprints; every pre-existing ledger entry was preserved and exactly two ledger rows were added.
+
+- Verified baseline schema SHA-256: `ab5480ce704323facaf2e1520e5965b99576198bea4924dc7f41cf5f99e7c692`.
+- Rehearsed transaction SHA-256: `16851d7271ebd2bc85eb44de4fe06db29000da9c8a5f03b8f9d29d8489142cbd`.
+- Expected post-migration schema SHA-256: `857caea3867ceb6ebfcba79b5285243dcc03bf4aecc6e51a89407fa25056012b`.
+- Reviewed SQL/manifest: protected backup directory `mvp-final-forward.sql` / `.manifest.json`.
+- Existing three-argument/five-subject quiz, missed retry, saved history, completion and privacy checks passed before and after the local migration.
+- `scripts/verify-restored-final-mvp.sql` passed future Mathematics with expired subscription, later-topic lesson-one premium denial in all four other subjects despite raw free flags, active-subscriber access, exact one-question and full-missed retries, unchanged original 2/4 history after 2/2 retry and one completion. All fixtures rolled back.
+- Evidence: ignored `tmp/design-review/final-restore-comparison.json`, `final-native-rehearsal-receipt.json`, native SQL outputs and protected restore logs.
+
+Production migrations remain **unapplied**. Revalidate the official schema/ledger and backup freshness before any approved deployment; unexpected changes require a refreshed backup/rehearsal. No consolidated EAS build or merge was performed.
