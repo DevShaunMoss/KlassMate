@@ -2,7 +2,11 @@
 
 26 December 2026. Scope: official KlassMate Supabase project `uccycvuumjhfrxfnvyzo` only. KlassMate Legacy is excluded.
 
-## Current result
+## Approved production result — 26 December 2026
+
+The owner approved the exact reviewed transaction and one free EAS build. Backup freshness was rechecked immediately before deployment: all 60 live table fingerprints, baseline schema, ledger and SQL checksums matched. Both migrations applied successfully to official KlassMate; production schema matches the rehearsed `857caea3867ceb6ebfcba79b5285243dcc03bf4aecc6e51a89407fa25056012b`. All 59 non-ledger tables remained unchanged; exactly two ledger rows were added. Live final access/quiz/subset/retry/persistence/privacy checks passed across all five subjects, and temporary learners were removed. No content or existing learner records were changed.
+
+## Restore rehearsal result
 
 The owner successfully created a fresh protected backup at `C:\Users\ADMIN\.klassmate-backups\20261226-150110`. Independent archive verification passed: SHA-256 `bf869e5133ffde667c878c70a4b32741b5752c7380731fa1fd5a5d41730459ab`, empty dump/role error logs, required archived table data, password-free role definitions, readable catalogue and complete stream decompression.
 
