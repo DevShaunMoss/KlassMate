@@ -1,97 +1,59 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Button } from '@/components/learner/button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/learner/data-states';
+import { AnswerFeedback } from '@/components/learner/answer-feedback';
 import { MathText } from '@/components/learner/math-text';
-import { ProgressBar } from '@/components/learner/progress-bar';
-import { QuizOption } from '@/components/learner/quiz-option';
 import { Screen } from '@/components/learner/screen';
+import { Steps, ui } from '@/components/learner/ui';
+import { subjectIcon } from '@/components/learner/icon';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { finishQuizAttempt, getQuizSession, saveAttempt, type AnswerOptionKey, type AttemptFeedback, type Question } from '@/lib/queries';
-
-function optionState(option: AnswerOptionKey, selected: AnswerOptionKey | null, feedback: AttemptFeedback | undefined) {
- if (!feedback) return undefined;
- if (option === feedback.correctOption) return 'correct' as const;
- if (option === selected && !feedback.isCorrect) return 'selected_wrong' as const;
- return undefined;
-}
+import { useTheme } from '@/hooks/use-theme';
+import { useLearner } from '@/hooks/learner-provider';
+import { useLearnerQuery } from '@/hooks/use-learner-query';
+import { restoredQuizIndex } from '@/lib/design-logic';
+import { finishQuizAttempt, getQuizSession, getTopics, saveAttempt, type AnswerOptionKey } from '@/lib/queries';
 export default function QuizScreen() {
- const params = useLocalSearchParams<{ lessonId: string; attemptId: string; topicId?: string }>();
- const lessonId = Array.isArray(params.lessonId) ? params.lessonId[0] ?? '' : params.lessonId ?? '';
- const attemptId = Array.isArray(params.attemptId) ? params.attemptId[0] ?? '' : params.attemptId ?? '';
- const topicId = Array.isArray(params.topicId) ? params.topicId[0] ?? '' : params.topicId ?? '';
- const queryClient = useQueryClient();
- const questionsQuery = useQuery({ queryKey: ['quiz-session', lessonId, attemptId], queryFn: () => getQuizSession(lessonId, attemptId), enabled: !!lessonId && !!attemptId, staleTime: 0 });
- const [position, setPosition] = useState<number | null>(null);
- const [selected, setSelected] = useState<AnswerOptionKey | null>(null);
- const answer = useMutation({ mutationFn: (item: { questionId: string; option: AnswerOptionKey }) => saveAttempt(attemptId, item.questionId, item.option) });
- const finish = useMutation({
-  mutationFn: () => finishQuizAttempt(attemptId),
-  onSuccess: async () => { await Promise.all([
-   queryClient.invalidateQueries({ queryKey: ['topics'] }),
-   queryClient.invalidateQueries({ queryKey: ['topic-progress'] }),
-   queryClient.invalidateQueries({ queryKey: ['assessment-history'] }),
-   queryClient.invalidateQueries({ queryKey: ['lesson-assessments', lessonId] }),
-  ]); },
- });
- const session = questionsQuery.data;
- const questions = session?.questions.kind === 'available' ? session.questions.questions : [];
- const firstUnanswered = questions.findIndex((question) => !session?.saved.some((saved) => saved.questionId === question.id));
- const index = position ?? (firstUnanswered >= 0 ? firstUnanswered : Math.max(0, questions.length - 1));
- useEffect(() => {
-  if (session?.attempt.status === 'completed') router.replace({ pathname: '/quiz/result', params: { attemptId } });
- }, [session?.attempt.status, attemptId]);
-
- if (!lessonId || !attemptId) return <Screen title="Quiz"><EmptyState message="This quiz link is missing its lesson or attempt." /></Screen>;
- if (questionsQuery.isPending) return <Screen title="Quiz"><LoadingState message="Loading lesson quiz…" /></Screen>;
- if (questionsQuery.isError) return <Screen title="Quiz"><ErrorState message={questionsQuery.error.message} /><Button accessibilityLabel="Retry loading questions" onPress={() => questionsQuery.refetch()}>Try again</Button></Screen>;
- if (session?.attempt.status === 'completed') return <Screen title="Quiz"><LoadingState message="Opening your saved result…" /></Screen>;
- if (questionsQuery.data.questions.kind === 'locked') return <Screen title="Quiz"><ThemedView type="backgroundElement" style={styles.card}><ThemedText type="smallBold">Locked</ThemedText><ThemedText themeColor="textSecondary">Quiz questions require an active subscription.</ThemedText></ThemedView><Button accessibilityLabel="Open Account" onPress={() => router.push('/(tabs)/account')}>Open Account</Button></Screen>;
- if (!questions.length) return <Screen title="Quiz"><EmptyState message="There are no questions for this lesson yet." /><Button variant="secondary" accessibilityLabel="Return to lesson topic" onPress={() => topicId ? router.replace({ pathname: '/topic/[id]', params: { id: topicId } }) : router.replace('/(tabs)')}>Return to topic</Button></Screen>;
-
- const question: Question = questions[index] ?? questions[0]!;
- const savedAnswer = session?.saved.find((saved) => saved.questionId === question.id);
- const feedback = answer.data ?? savedAnswer;
- const displayedSelection = savedAnswer?.selectedOption ?? selected;
- const isLast = index === questions.length - 1;
- function advance() {
-  if (!feedback) return;
-  if (isLast) {
-   finish.mutate(undefined, { onSuccess: () => router.replace({ pathname: '/quiz/result', params: { attemptId } }) });
-   return;
-  }
-  setPosition(index + 1);
-  setSelected(null);
-  answer.reset();
+ const { lessonId = '', attemptId = '' } = useLocalSearchParams<{ lessonId: string; attemptId: string }>();
+ const t = useTheme(), cache = useQueryClient(); const { user, preferences, setPreferences } = useLearner();
+ const query = useLearnerQuery('quiz-session', () => getQuizSession(lessonId, attemptId), [lessonId, attemptId], !!lessonId && !!attemptId);
+ const topics = useLearnerQuery('topics', getTopics);
+ const subject = topics.data?.find(topic => topic.lessons.some(lesson => lesson.id === lessonId))?.subjectTitle;
+ const [position, setPosition] = useState<number | null>(null), [selected, setSelected] = useState<AnswerOptionKey | null>(null);
+ const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
+ const guard = useRef(false), scroll = useRef<import('react').ComponentRef<typeof ScrollView>>(null);
+ const session = query.data, questions = session?.questions.kind === 'available' ? session.questions.questions : [];
+ const index = Math.min(position ?? restoredQuizIndex(questions.map(q => q.id), session?.saved.map(s => s.questionId) ?? [], preferences.quiz[attemptId]), Math.max(0, questions.length - 1));
+ const question = questions[index], feedback = session?.saved.find(s => s.questionId === question?.id);
+ useEffect(() => { if (session?.attempt.status === 'completed') router.replace({ pathname: '/quiz/result', params: { attemptId } }); }, [session?.attempt.status, attemptId]);
+ async function submit() {
+  if (guard.current || !question || !selected || feedback) return;
+  guard.current = true; setBusy(true); setError(null);
+  try {
+   const result = await saveAttempt(attemptId, question.id, selected);
+   cache.setQueryData<Awaited<ReturnType<typeof getQuizSession>>>(['quiz-session', user?.id, lessonId, attemptId], old => old ? { ...old, saved: [...old.saved.filter(s => s.questionId !== question.id), { ...result, questionId: question.id, learningObjective: question.learningObjective }] } : old);
+   setPreferences(p => ({ ...p, quiz: { ...p.quiz, [attemptId]: question.id } }));
+   scroll.current?.scrollTo({ y: 0, animated: true });
+  } catch (e) { setError(e instanceof Error ? e.message : 'Your answer could not be saved. Check your connection and try again.'); void query.refetch(); }
+  finally { guard.current = false; setBusy(false); }
  }
- return <Screen title="Quiz">
-  <Pressable accessibilityRole="link" accessibilityLabel="Exit quiz and return to topic" onPress={() => topicId ? router.replace({ pathname: '/topic/[id]', params: { id: topicId } }) : router.replace('/(tabs)')} style={styles.exit}>
-   <ThemedText type="smallBold" style={styles.underline}>Exit</ThemedText>
-  </Pressable>
-  <ThemedText type="smallBold">Question {index + 1} of {questions.length}</ThemedText>
-  <ProgressBar value={((index + 1) / questions.length) * 100} label={'Question ' + (index + 1) + ' of ' + questions.length} showPercent={false} />
-  <ThemedView type="backgroundElement" style={styles.question}><MathText>{question.prompt}</MathText></ThemedView>
-  <View style={styles.options}>{question.options.map((option) => <QuizOption key={option.key} letter={option.key} text={option.text}
-   selected={displayedSelection === option.key} disabled={!!feedback || answer.isPending} state={optionState(option.key, displayedSelection, feedback)}
-   onPress={() => setSelected(option.key)} />)}</View>
-  {answer.isError ? <ErrorState message={answer.error.message} /> : null}
-  {finish.isError ? <ErrorState message={finish.error.message} /> : null}
-  {feedback ? <ThemedView type="backgroundElement" style={styles.solution}>
-   <ThemedText type="smallBold" themeColor={feedback.isCorrect ? 'success' : 'warning'}>{feedback.isCorrect ? 'Correct' : 'Not quite'}</ThemedText><MathText>{feedback.workedSolution}</MathText>
-   {question.learningObjective ? <ThemedText type="small" themeColor="textSecondary">{feedback.isCorrect ? 'Learning objective: ' : 'Practise: '}{question.learningObjective}</ThemedText> : null}
-  </ThemedView> : null}
-  {feedback ? <Button accessibilityLabel={isLast ? 'Finish quiz and view result' : 'Next question'}
-   disabled={finish.isPending} onPress={advance}>{finish.isPending ? 'Saving result…' : isLast ? 'See result' : 'Next question'}</Button>
-   : <Button accessibilityLabel="Check answer" disabled={!selected || answer.isPending}
-    onPress={() => selected && answer.mutate({ questionId: question.id, option: selected })}>{answer.isPending ? 'Checking…' : 'Check answer'}</Button>}
+ async function next() {
+  if (guard.current || !feedback) return;
+  if (index < questions.length - 1) { setPosition(index + 1); setSelected(null); setError(null); setPreferences(p => ({ ...p, quiz: { ...p.quiz, [attemptId]: questions[index + 1].id } })); scroll.current?.scrollTo({ y: 0, animated: false }); return; }
+  guard.current = true; setBusy(true); setError(null);
+  try { await finishQuizAttempt(attemptId); await cache.invalidateQueries(); router.replace({ pathname: '/quiz/result', params: { attemptId } }); }
+  catch (e) { setError(e instanceof Error ? e.message : 'The result could not be saved. Please try again.'); }
+  finally { guard.current = false; setBusy(false); }
+ }
+ return <Screen title={subject ?? 'Lesson quiz'} titleIcon={subject ? subjectIcon(subject) : undefined} back scrollRef={scroll}>
+  {query.isPending ? <LoadingState message="Loading your quiz…" /> : query.isError ? <><ErrorState message={query.error.message} /><Button accessibilityLabel="Reload quiz" onPress={() => query.refetch()}>Try again</Button></> : session?.questions.kind === 'locked' ? <><EmptyState message="This lesson requires an active subscription." /><Button accessibilityLabel="View subscription" onPress={() => router.push('/account/subscription')}>View subscription</Button></> : !question ? <EmptyState message="This quiz has no available questions." /> : <>
+   <View style={{ gap: 10 }}><View style={ui.line}><ThemedText type="smallBold" style={ui.flex}>{session?.attempt.is_retry ? 'Retry' : 'Question'} {index + 1} of {questions.length}</ThemedText><ThemedText type="small" themeColor="textSecondary">{session?.attempt.is_retry || question.questionNumber !== index + 1 ? `Original question ${question.questionNumber}` : 'Lesson quiz'}</ThemedText></View><Steps count={questions.length} position={index} label={`Question ${index + 1} of ${questions.length}`} /></View>
+   <MathText variant="question">{question.prompt}</MathText>
+   {feedback ? <AnswerFeedback feedback={feedback} selected={feedback.selectedOption} options={question.options} /> : <View style={{ gap: 11 }}>{question.options.map(option => <Pressable key={option.key} accessibilityRole="radio" accessibilityState={{ checked: selected === option.key, disabled: busy }} accessibilityLabel={`Option ${option.key}: ${option.text}`} disabled={busy} onPress={() => setSelected(option.key)} style={[ui.line, { alignItems: 'center', padding: 13, minHeight: 60, borderWidth: selected === option.key ? 2 : 1, borderRadius: 13, borderColor: selected === option.key ? t.primary : t.border, backgroundColor: selected === option.key ? t.primaryLight : t.background }]}><View style={{ minWidth: 32, minHeight: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: selected === option.key ? t.primary : t.primaryLight }}><ThemedText type="smallBold" style={{ color: selected === option.key ? t.onPrimary : t.primaryPressed }}>{option.key}</ThemedText></View><View style={ui.flex}><MathText>{option.text}</MathText></View></Pressable>)}</View>}
+   {error && <ErrorState title="Please try again" message={error} />}
+   <View style={ui.actions}><Button accessibilityLabel={feedback ? index === questions.length - 1 ? 'See result' : 'Next question' : 'Check answer'} disabled={busy || (!feedback && !selected)} icon={feedback ? 'forward' : undefined} onPress={() => void (feedback ? next() : submit())}>{busy ? feedback ? 'Saving result…' : 'Checking…' : feedback ? index === questions.length - 1 ? 'See result' : 'Next question' : 'Check answer'}</Button></View>
+  </>}
  </Screen>;
 }
-const styles = StyleSheet.create({ exit: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: Spacing.one },
- underline: { textDecorationLine: 'underline' }, question: { padding: Spacing.three, borderRadius: Spacing.three },
- options: { gap: Spacing.two }, solution: { gap: Spacing.two, padding: Spacing.three, borderRadius: Spacing.three },
- card: { gap: Spacing.two, padding: Spacing.three, borderRadius: Spacing.three } });

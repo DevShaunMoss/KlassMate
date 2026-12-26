@@ -38,3 +38,17 @@ example
 /KlassMate/docs/
 /UI Design/
 /.github/
+
+# Authored curriculum contains server-only answer keys, never app inputs.
+/KlassMate/content/
+
+# Unused starter artwork must never enter the final application archive.
+/KlassMate/assets/expo.icon/
+/KlassMate/assets/images/expo-*.png
+/KlassMate/assets/images/react-logo*.png
+/KlassMate/assets/images/tutorial-web.png
+/KlassMate/assets/images/logo-glow.png
+/KlassMate/assets/images/android-icon-*.png
+/KlassMate/assets/images/splash-icon.png
+/KlassMate/assets/images/icon.png
+/KlassMate/assets/images/favicon.png

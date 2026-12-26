@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const seed = readFileSync(new URL('./migrations/20261204180000_preserve_numbers_draft.sql', import.meta.url), 'utf8');
+const seed = readFileSync(new URL('./migrations/20261204180000_preserve_numbers_draft.sql', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const block = seed.split('-- BEGIN FORM 1 MATHEMATICS TOPIC 1.1 NUMBERS (UNPUBLISHED CURRICULUM DRAFT)')[1]
   ?.split('-- END FORM 1 MATHEMATICS TOPIC 1.1 NUMBERS (UNPUBLISHED CURRICULUM DRAFT)')[0];
 

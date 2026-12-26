@@ -73,5 +73,5 @@ select private.install_form1_pilot_content();
 `;
 const destination = new URL('../supabase/migrations/20261212010000_five_subject_opening_lessons.sql', import.meta.url);
 if (process.argv.includes('--check')) {
-  if (readFileSync(destination, 'utf8') !== sql) throw new Error('Regenerate the pilot content migration');
+  if (readFileSync(destination, 'utf8').replace(/\r\n/g, '\n') !== sql.replace(/\r\n/g, '\n')) throw new Error('Regenerate the pilot content migration');
 } else writeFileSync(destination, sql);

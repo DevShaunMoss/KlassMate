@@ -1,85 +1,43 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { Brand, IconButton, ui } from './ui';
+import { Icon, type IconName } from './icon';
+import { BottomNavigation, type TabName } from './navigation';
 
 type ScreenProps = {
-  title?: string;
-  subtitle?: string;
-  scroll?: boolean;
-  back?: boolean;
-  scrollAccessory?: ReactNode;
-  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
-  onScrollLayout?: (event: LayoutChangeEvent) => void;
-  children: ReactNode;
+  title?: string; subtitle?: string; scroll?: boolean; back?: boolean; brand?: boolean; level?: string;
+  titleIcon?: IconName; action?: ReactNode; onBack?: () => void; bottomTab?: TabName; tabScreen?: boolean;
+  scrollAccessory?: ReactNode; onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  onScrollLayout?: (event: LayoutChangeEvent) => void; scrollRef?: Ref<import('react').ComponentRef<typeof ScrollView>>;
+  onContentSizeChange?: (w: number, h: number) => void; children: ReactNode;
 };
-
-export function Screen({ title, subtitle, scroll = true, back = false, scrollAccessory, onScroll, onScrollLayout, children }: ScreenProps) {
-  const body = scroll ? (
-    <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}
-      onScroll={onScroll} onLayout={onScrollLayout} scrollEventThrottle={16}>
-      {children}
-    </ScrollView>
-  ) : (
-    <View style={styles.fixedContent}>{children}</View>
-  );
-
-  return (
-    <ThemedView style={styles.background}>
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.container}>
-          {(title || subtitle || back) && (
-            <View style={styles.header}>
-              {back ? <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')} style={styles.backButton}>
-                <ThemedText type="smallBold" style={{ color: Colors.light.primary }}>‹  Back</ThemedText>
-              </Pressable> : null}
-              {title && <ThemedText type="subtitle">{title}</ThemedText>}
-              {subtitle && <ThemedText themeColor="textSecondary">{subtitle}</ThemedText>}
-            </View>
-          )}
-          {scrollAccessory ? <View style={styles.accessory}>{scrollAccessory}</View> : null}
-          <View style={styles.body}>{body}</View>
-        </View>
-      </SafeAreaView>
-    </ThemedView>
-  );
+export function goBack() { if (router.canGoBack()) router.back(); else router.replace('/(tabs)'); }
+export function Screen({ title, subtitle, scroll = true, back = false, brand = false, level, titleIcon, action, onBack, bottomTab, tabScreen, scrollAccessory, onScroll, onScrollLayout, scrollRef, onContentSizeChange, children }: ScreenProps) {
+  const t = useTheme(); const { width } = useWindowDimensions(); const inset = width <= 365 ? 12 : 19;
+  const header = title || brand || back;
+  return <SafeAreaView edges={tabScreen ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom']} style={[styles.background, { backgroundColor: t.background }]}>
+    <KeyboardAvoidingView style={styles.background} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={styles.container}>
+        {header && <View style={[styles.header, { marginHorizontal: inset, borderColor: t.border }]}>
+          {back && <IconButton name="back" label="Go back" onPress={onBack ?? goBack} />}
+          {brand ? <View style={ui.flex}><Brand /></View> : <View style={[ui.line, ui.flex, { justifyContent: level ? 'flex-start' : 'center', gap: 7 }]}>{titleIcon && <Icon name={titleIcon} />}<ThemedText style={{ fontSize: level ? width <= 365 ? 18 : 21 : 17, fontWeight: '700', letterSpacing: -.4, flexShrink: 1 }}>{title}</ThemedText></View>}
+          {level ? <View style={[ui.line, { gap: 6, flexShrink: 0 }]}><Icon name="graduation" /><ThemedText type="smallBold">{level}</ThemedText></View> : action ?? (back && <View style={{ width: 46 }} />)}
+        </View>}
+        {subtitle && <ThemedText themeColor="textSecondary" type="small" style={{ marginHorizontal: inset, paddingTop: 12 }}>{subtitle}</ThemedText>}
+        {scrollAccessory && <View style={{ marginHorizontal: inset }}>{scrollAccessory}</View>}
+        {scroll ? <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} onScroll={onScroll} onLayout={onScrollLayout} onContentSizeChange={onContentSizeChange} scrollEventThrottle={150} contentContainerStyle={[styles.content, { paddingHorizontal: inset }]}>{children}</ScrollView> : <View style={[styles.fixed, { paddingHorizontal: inset }]}>{children}</View>}
+        {bottomTab && <BottomNavigation active={bottomTab} />}
+      </View>
+    </KeyboardAvoidingView>
+  </SafeAreaView>;
 }
-
 const styles = StyleSheet.create({
-  background: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'center',
-  },
-  container: {
-    flex: 1,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    paddingHorizontal: Spacing.three,
-  },
-  header: {
-    gap: Spacing.one,
-    paddingTop: Spacing.three,
-    paddingBottom: Spacing.three,
-  },
-  backButton: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', paddingRight: Spacing.three },
-  accessory: { paddingBottom: Spacing.two },
-  body: {
-    flex: 1,
-  },
-  scrollContent: {
-    gap: Spacing.three,
-    paddingBottom: Spacing.five,
-  },
-  fixedContent: {
-    flex: 1,
-    paddingBottom: Spacing.three,
-  },
+  background: { flex: 1 }, container: { flex: 1, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
+  header: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, paddingVertical: 9 },
+  content: { flexGrow: 1, gap: 17, paddingTop: 19, paddingBottom: 20 }, fixed: { flex: 1, paddingTop: 15, paddingBottom: 16 },
 });

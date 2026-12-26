@@ -3,7 +3,6 @@ import type {
   LessonRow, QuestionRow, QuizAttemptRow, SubscriptionRow,
 } from '@/lib/database.types';
 import { filterQuestionsByLesson, lessonState, percentComplete } from '@/lib/learner-logic';
-import { isDeveloperContentPreviewEnabled } from '@/lib/content-preview';
 import { isMvpTopic, MVP_EDUCATION_LEVEL } from '@/lib/product-scope';
 import { getSupabase } from '@/lib/supabase';
 
@@ -49,15 +48,13 @@ async function requireUserId(): Promise<string> {
   if (!data.user) throw new AuthenticationRequiredError();
   return data.user.id;
 }
-async function hasAccess(): Promise<boolean> {
-  const { data, error } = await getSupabase().rpc('has_access');
-  if (error) throw error;
-  return data === true;
-}
-async function canPreviewUnpublishedContent(): Promise<boolean> {
-  const { data, error } = await getSupabase().auth.getUser();
-  if (error) throw error;
-  return isDeveloperContentPreviewEnabled(data.user?.app_metadata);
+async function getLessonAccess(ids: string[]) {
+  const { data, error } = await getSupabase().rpc('get_lesson_access', { p_lesson_ids: ids });
+  if (error) {
+    if (error.code === 'PGRST202') throw new Error('The updated lesson access rules are awaiting a server update. Please try again after the update is complete.');
+    throw error;
+  }
+  return new Map((data ?? []).map(row => [row.lesson_id, row]));
 }
 export async function getAvailableEducationLevels(): Promise<EducationLevelRow[]> {
   const { data, error } = await getSupabase().from('education_levels').select('code,name,sort_order')
@@ -82,12 +79,10 @@ export async function updateLearnerLevel(code: EducationLevelCode): Promise<void
 export async function getCurriculum(): Promise<Topic[]> {
   const userId = await requireUserId();
   const client = getSupabase();
-  const [profile, subjectsResult, topicResult, access, previewEnabled] = await Promise.all([
+  const [profile, subjectsResult, topicResult] = await Promise.all([
     getLearnerProfile(),
     client.from('subjects').select('id,title,code'),
     client.from('topics').select('id,education_level_code,subject_id,title,description,sort_order,published,created_at').order('sort_order'),
-    hasAccess(),
-    canPreviewUnpublishedContent(),
   ]);
   if (subjectsResult.error) throw subjectsResult.error;
   if (topicResult.error) throw topicResult.error;
@@ -105,6 +100,7 @@ export async function getCurriculum(): Promise<Topic[]> {
   if (lessonError) throw lessonError;
   const lessons = lessonData ?? [];
   const lessonIds = lessons.map((lesson) => lesson.id);
+  const access = await getLessonAccess(lessonIds);
   let completionRows: { lesson_id: string; completed_at: string; verified_attempt_id: string | null }[] = [];
   let activityRows: { lesson_id: string; last_activity_at: string }[] = [];
   if (lessonIds.length) {
@@ -131,7 +127,7 @@ export async function getCurriculum(): Promise<Topic[]> {
       const lastActivityAt = activity.get(lesson.id) ?? legacy.get(lesson.id) ?? null;
       return {
         id: lesson.id, topicId: lesson.topic_id, title: lesson.title, lessonNumber: lesson.lesson_number,
-        isFree: lesson.is_free, isLocked: !lesson.is_free && !access && !(previewEnabled && !lesson.published),
+        isFree: access.get(lesson.id)?.is_free === true, isLocked: access.get(lesson.id)?.can_access !== true,
         status: lessonState({ completed: completedAt !== null, lastActivityAt }), completedAt, lastActivityAt, hasLegacyCompletion: legacy.has(lesson.id),
       };
     });
@@ -153,11 +149,12 @@ export async function getTopic(id: string): Promise<Topic | null> {
 export async function getLessonContent(id: string): Promise<LessonContentResult> {
   await requireUserId();
   const client = getSupabase();
-  const previewEnabled = await canPreviewUnpublishedContent();
   const { data: lesson, error } = await client.from('lessons').select('id,topic_id,title,lesson_number,is_free,published,created_at').eq('id', id).maybeSingle();
   if (error) throw error;
   if (!lesson) return { kind: 'not_found' };
-  if (!lesson.is_free && !(previewEnabled && !lesson.published) && !(await hasAccess())) return { kind: 'locked', lesson };
+  const access = (await getLessonAccess([id])).get(id);
+  if (!access?.can_access) return { kind: 'locked', lesson };
+  lesson.is_free = access.is_free;
   const { data: content, error: contentError } = await client.from('lesson_content').select('lesson_id,notes_md,summary_md,updated_at').eq('lesson_id', id).maybeSingle();
   if (contentError) throw contentError;
   return content ? { kind: 'available', lesson, content } : { kind: 'unavailable', lesson };
@@ -165,11 +162,10 @@ export async function getLessonContent(id: string): Promise<LessonContentResult>
 export async function getQuestions(lessonId: string, attemptId?: string): Promise<QuestionsResult> {
   const userId = await requireUserId();
   const client = getSupabase();
-  const previewEnabled = await canPreviewUnpublishedContent();
   const { data: lesson, error: lessonError } = await client.from('lessons').select('id,is_free,published').eq('id', lessonId).maybeSingle();
   if (lessonError) throw lessonError;
   if (!lesson) return { kind: 'empty' };
-  if (!lesson.is_free && !(previewEnabled && !lesson.published) && !(await hasAccess())) return { kind: 'locked' };
+  if (!(await getLessonAccess([lessonId])).get(lessonId)?.can_access) return { kind: 'locked' };
   let attemptQuestionIds: string[] | null = null;
   if (attemptId) {
     const { data: attempt, error: attemptError } = await client.from('quiz_attempts')
@@ -183,9 +179,10 @@ export async function getQuestions(lessonId: string, attemptId?: string): Promis
     if (!attemptQuestionIds.length) return { kind: 'empty' };
   }
   let questionQuery = client.from('questions')
-    .select('id,lesson_id,question_number,prompt_md,option_a,option_b,option_c,option_d,published,created_at,learning_objective')
+    .select('id,lesson_id,question_number,prompt_md,option_a,option_b,option_c,option_d,published,created_at,learning_objective,included_in_quiz')
     .eq('lesson_id', lessonId);
   if (attemptQuestionIds) questionQuery = questionQuery.in('id', attemptQuestionIds);
+  else questionQuery = questionQuery.eq('included_in_quiz', true);
   const { data, error } = await questionQuery.order('question_number');
   if (error) throw error;
   const rows = filterQuestionsByLesson(data ?? [], lessonId);
@@ -196,16 +193,20 @@ export async function getQuestions(lessonId: string, attemptId?: string): Promis
   }));
   return questions.length ? { kind: 'available', questions } : { kind: 'empty' };
 }
-export async function startQuizAttempt(lessonId: string, retryOfAttemptId?: string): Promise<string> {
+export async function startQuizAttempt(lessonId: string, retryOfAttemptId?: string, questionIds?: string[], requestKey?: string): Promise<string> {
   await requireUserId();
-  const clientKey = Date.now().toString() + '-' + Math.random().toString(36).slice(2, 14);
+  const clientKey = requestKey ?? Date.now().toString() + '-' + Math.random().toString(36).slice(2, 14);
   const { data, error } = await getSupabase().rpc('start_lesson_quiz', {
     p_lesson_id: lessonId, p_retry_of: retryOfAttemptId ?? null, p_client_request_key: clientKey,
+    ...(questionIds ? { p_question_ids: questionIds } : {}),
   });
-  if (error) throw error;
+  if (error) {
+    if (questionIds && error.code === 'PGRST202') throw new Error('Single-question practice is awaiting a server update. Your saved result is safe; you can still review answers and retry the full missed set.');
+    throw error;
+  }
   return data;
 }
-export async function saveAttempt(attemptId: string, questionId: string, selectedOption: AnswerOptionKey): Promise<AttemptFeedback> {
+export async function saveAttempt(attemptId: string, questionId: string, selectedOption: AnswerOptionKey): Promise<AttemptFeedback & { selectedOption: AnswerOptionKey }> {
   await requireUserId();
   const { data, error } = await getSupabase().rpc('submit_answer', {
     p_quiz_attempt_id: attemptId, p_question_id: questionId, p_selected_option: selectedOption,
@@ -213,7 +214,13 @@ export async function saveAttempt(attemptId: string, questionId: string, selecte
   if (error) throw error;
   const row = data[0];
   if (!row) throw new Error('The answer could not be saved. Please try again.');
-  return { isCorrect: row.is_correct, correctOption: row.correct_option as AnswerOptionKey, workedSolution: row.worked_solution_md };
+  // A lost response followed by a changed selection must still display the first,
+  // immutable server answer. Never infer the saved selection from the new request.
+  const saved = await getSupabase().rpc('get_saved_quiz_answers', { p_quiz_attempt_id: attemptId });
+  if (saved.error) throw saved.error;
+  const answer = saved.data?.find(value => value.question_id === questionId);
+  if (!answer) throw new Error('Your answer was submitted, but its saved feedback could not be loaded. Please try again.');
+  return { selectedOption: answer.selected_option as AnswerOptionKey, isCorrect: answer.is_correct, correctOption: answer.correct_option as AnswerOptionKey, workedSolution: answer.worked_solution_md };
 }
 export async function finishQuizAttempt(attemptId: string): Promise<{ score: number; total: number; lessonId: string }> {
   await requireUserId();
@@ -235,9 +242,9 @@ export async function getAttemptReview(attemptId: string): Promise<{ attempt: Qu
   if (saved.error) throw saved.error;
   if (error) throw error;
   if (!attempt) return null;
-  return { attempt, reviews: (data ?? []).map((row, index) => ({
+  return { attempt, reviews: (data ?? []).map((row) => ({
     learningObjective: saved.data?.find((answer) => answer.question_id === row.question_id)?.learning_objective,
-    questionId: row.question_id, questionNumber: index + 1, prompt: row.prompt_md,
+    questionId: row.question_id, questionNumber: row.question_number, prompt: row.prompt_md,
     options: [{ key: 'A', text: row.option_a }, { key: 'B', text: row.option_b }, { key: 'C', text: row.option_c }, { key: 'D', text: row.option_d }],
     selectedOption: row.selected_option as AnswerOptionKey, isCorrect: row.is_correct,
     correctOption: row.correct_option as AnswerOptionKey, workedSolution: row.worked_solution_md,
@@ -255,6 +262,12 @@ export async function getLessonAssessments(lessonId: string): Promise<QuizAttemp
   const userId = await requireUserId();
   const { data, error } = await getSupabase().from('quiz_attempts').select('*')
     .eq('user_id', userId).eq('lesson_id', lessonId).order('created_at', { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+export async function getLearnerAssessments(): Promise<QuizAttemptRow[]> {
+  const userId = await requireUserId();
+  const { data, error } = await getSupabase().from('quiz_attempts').select('*').eq('user_id', userId).order('created_at', { ascending: false });
   if (error) throw error;
   return data ?? [];
 }

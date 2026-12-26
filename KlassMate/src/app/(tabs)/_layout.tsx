@@ -1,33 +1,15 @@
 import { Tabs } from 'expo-router';
-import { Colors, Spacing } from '@/constants/theme';
-
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomNavigation, type TabName } from '@/components/learner/navigation';
+import { useTheme } from '@/hooks/use-theme';
 export default function LearnerTabsLayout() {
-  const colors = Colors.light;
-
-  return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: {
-          backgroundColor: colors.background,
-          borderTopColor: colors.border,
-          minHeight: 56,
-          paddingTop: Spacing.one,
-          elevation: 8,
-        },
-        tabBarLabelStyle: {
-          fontSize: 14,
-          fontWeight: '600',
-        },
-        sceneStyle: {
-          backgroundColor: colors.background,
-        },
-      }}>
-      <Tabs.Screen name="index" options={{ title: 'Learn', tabBarAccessibilityLabel: 'Learn tab' }} />
-      <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarAccessibilityLabel: 'Progress tab' }} />
-      <Tabs.Screen name="account" options={{ title: 'Account', tabBarAccessibilityLabel: 'Account tab' }} />
-    </Tabs>
-  );
+  const t = useTheme(); const insets = useSafeAreaInsets();
+  return <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: t.background } }} tabBar={({ state, emitter, navigateToTab }) =>
+    <BottomNavigation bottomInset={insets.bottom} active={state.routes[state.index].name as TabName} onSelect={name => {
+      const route = state.routes.find(r => r.name === name)!;
+      const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      if (!event.defaultPrevented) navigateToTab(route.key);
+    }} />}>
+    <Tabs.Screen name="index" options={{ title: 'Learn' }} /><Tabs.Screen name="progress" options={{ title: 'Progress' }} /><Tabs.Screen name="account" options={{ title: 'Account' }} />
+  </Tabs>;
 }

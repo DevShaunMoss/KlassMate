@@ -1,87 +1,22 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
 import '@/global.css';
-
-import { Platform } from 'react-native';
-
 export const Colors = {
   light: {
-    text: '#15343C',
-    background: '#ffffff',
-    backgroundElement: '#F4F6F7',
-    backgroundSelected: '#E5E8E9',
-    textSecondary: '#707985',
-    primary: '#00838D',
-    primaryPressed: '#006F78',
-    primaryLight: '#E6F4F4',
-    gold: '#F2AE3D',
-    border: '#DFE3E5',
-    success: '#16834A',
-    successBackground: '#EFF9F2',
-    warning: '#B85C12',
-    warningBackground: '#FFF5E8',
-    danger: '#B42318',
-    dangerBackground: '#FFF1F0',
+    text: '#142D36', background: '#FFFFFF', textSecondary: '#52686F', border: '#D2DDDF',
+    primary: '#087F8C', primaryPressed: '#066D78', primaryLight: '#EAF5F5',
+    backgroundElement: '#F2F9F9', backgroundSelected: '#EAF5F5', onPrimary: '#FFFFFF',
+    activeBorder: '#89B9BF', gold: '#F2AE3D', success: '#066D78', successBackground: '#F2F9F9',
+    warning: '#855022', warningBackground: '#FFF5E8', danger: '#B42318', dangerBackground: '#FFF1F0',
   },
   dark: {
-    text: '#15343C',
-    background: '#ffffff',
-    backgroundElement: '#F4F6F7',
-    backgroundSelected: '#E5E8E9',
-    textSecondary: '#707985',
-    primary: '#00838D',
-    primaryPressed: '#006F78',
-    primaryLight: '#E6F4F4',
-    gold: '#F2AE3D',
-    border: '#DFE3E5',
-    success: '#16834A',
-    successBackground: '#EFF9F2',
-    warning: '#B85C12',
-    warningBackground: '#FFF5E8',
-    danger: '#B42318',
-    dangerBackground: '#FFF1F0',
+    text: '#F1F5F7', background: '#192B34', textSecondary: '#B8C8CE', border: '#3A5059',
+    primary: '#45C4CE', primaryPressed: '#74D6DD', primaryLight: '#203F48',
+    backgroundElement: '#1D3740', backgroundSelected: '#203F48', onPrimary: '#0D252B',
+    activeBorder: '#407980', gold: '#F2AE3D', success: '#74D6DD', successBackground: '#1D3740',
+    warning: '#F0BC83', warningBackground: '#3B3028', danger: '#FFB4AB', dangerBackground: '#422E33',
   },
 } as const;
-
 export type ThemeColor = keyof typeof Colors.light;
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
-
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
-} as const;
-
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const Fonts = { sans: 'PlusJakartaSans_400Regular', serif: 'serif', rounded: 'PlusJakartaSans_600SemiBold', mono: 'monospace' };
+export const Spacing = { half: 2, one: 4, two: 8, three: 16, four: 24, five: 32, six: 64 } as const;
+export const BottomTabInset = 72;
+export const MaxContentWidth = 600;
