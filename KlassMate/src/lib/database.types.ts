@@ -27,6 +27,7 @@ export type Database = {
   Functions: {
    start_lesson_quiz: { Args: { p_lesson_id: string; p_client_request_key: string; p_retry_of: string | null; p_question_ids?: string[] }; Returns: string };
    get_saved_quiz_answers: { Args: { p_quiz_attempt_id: string }; Returns: { question_id: string; selected_option: string; is_correct: boolean; correct_option: string; worked_solution_md: string; learning_objective: string }[] };
+   get_lesson_access: { Args: { p_lesson_ids: string[] }; Returns: { lesson_id: string; is_free: boolean; can_access: boolean }[] };
    has_access: { Args: Record<PropertyKey, never>; Returns: boolean };
    lookup_learner_phone: { Args: { p_username: string }; Returns: { phone: string }[] };
    consume_username_login_attempt: { Args: { p_username_key: string; p_ip_key: string }; Returns: boolean };

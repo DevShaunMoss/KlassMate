@@ -1,0 +1,19 @@
+{
+  "source": "KlassMate — Native Shapes.png",
+  "sourceSha256": "05f61c66e649d04445d16c0b6fd4bdece83ab9c6dd26a621f65340cba31182fd",
+  "conversion": "Original pixels cropped/resized; exact white matte removed; monochrome alpha and light wordmark silhouette for dark appearance. No logo redesign.",
+  "markCrop": [
+    381,
+    315,
+    560,
+    459
+  ],
+  "lockupCrop": [
+    130,
+    315,
+    1000,
+    644
+  ],
+  "adaptiveCanvas": 1024,
+  "adaptiveMarkBox": 480
+}

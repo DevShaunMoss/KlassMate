@@ -53,10 +53,12 @@
     "typecheck": "tsc --noEmit",
     "content:generate": "node scripts/generate-pilot-content.mjs",
     "content:check": "node scripts/generate-pilot-content.mjs --check",
-    "test:database": "node --test supabase/pilot-database.test.mjs",
+    "test:database": "node --test supabase/pilot-database.test.mjs supabase/access-policy.test.mjs scripts/prepare-mvp-final-upgrade.test.mjs",
     "check": "npm run content:check && npm run typecheck && npm run lint && npm run test:unit && npm run test:database",
-    "test:unit": "node --experimental-strip-types --test src/lib/quiz-logic.test.mjs src/lib/auth-logic.test.mjs src/lib/learner-logic.test.mjs src/lib/math-renderer.test.mjs src/lib/product-scope.test.mjs src/lib/content-preview.test.mjs supabase/seed-content.test.mjs supabase/content-preview-migration.test.mjs supabase/finish-quiz-migration.test.mjs supabase/form1-integers-migration.test.mjs supabase/functions/username-login/request-logic.test.mjs scripts/release-config.test.cjs src/lib/design-logic.test.mjs",
-    "eas-build-post-install": "node scripts/validate-release-env.cjs"
+    "test:unit": "node --experimental-strip-types --test src/lib/quiz-logic.test.mjs src/lib/auth-logic.test.mjs src/lib/learner-logic.test.mjs src/lib/math-renderer.test.mjs src/lib/product-scope.test.mjs src/lib/content-preview.test.mjs supabase/seed-content.test.mjs supabase/content-preview-migration.test.mjs supabase/finish-quiz-migration.test.mjs supabase/form1-integers-migration.test.mjs supabase/functions/username-login/request-logic.test.mjs scripts/release-config.test.cjs src/lib/design-logic.test.mjs scripts/brand-assets.test.mjs scripts/content-import.test.mjs",
+    "eas-build-post-install": "node scripts/validate-release-env.cjs",
+    "brand:prepare": "node scripts/prepare-brand-assets.cjs",
+    "content:validate": "node scripts/prepare-content-import.mjs"
   },
   "private": true
 }

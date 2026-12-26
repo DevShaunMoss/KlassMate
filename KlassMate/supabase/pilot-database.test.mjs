@@ -80,7 +80,7 @@ test('precise retries: 2/4 → 2/2, single-question scope, lineage, access and u
   await assert.rejects(subset('other-learner',full,[keys[1].id]),/Completed lesson result/);
   assert.equal(await scalar(db,'select count(*)::integer from public.quiz_answers'),0);
   await db.exec('reset role');
-  await db.query('update public.lessons set is_free=false where id=$1',[lesson]);
+  await db.query('update public.lessons set published=false where id=$1',[lesson]);
   await asUser(db,user1);
   await assert.rejects(subset('locked-retry',full,[keys[1].id]),/Lesson unavailable/);
   await db.exec('reset role');

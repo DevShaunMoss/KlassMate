@@ -3,7 +3,6 @@ import type {
   LessonRow, QuestionRow, QuizAttemptRow, SubscriptionRow,
 } from '@/lib/database.types';
 import { filterQuestionsByLesson, lessonState, percentComplete } from '@/lib/learner-logic';
-import { isDeveloperContentPreviewEnabled } from '@/lib/content-preview';
 import { isMvpTopic, MVP_EDUCATION_LEVEL } from '@/lib/product-scope';
 import { getSupabase } from '@/lib/supabase';
 
@@ -49,15 +48,13 @@ async function requireUserId(): Promise<string> {
   if (!data.user) throw new AuthenticationRequiredError();
   return data.user.id;
 }
-async function hasAccess(): Promise<boolean> {
-  const { data, error } = await getSupabase().rpc('has_access');
-  if (error) throw error;
-  return data === true;
-}
-async function canPreviewUnpublishedContent(): Promise<boolean> {
-  const { data, error } = await getSupabase().auth.getUser();
-  if (error) throw error;
-  return isDeveloperContentPreviewEnabled(data.user?.app_metadata);
+async function getLessonAccess(ids: string[]) {
+  const { data, error } = await getSupabase().rpc('get_lesson_access', { p_lesson_ids: ids });
+  if (error) {
+    if (error.code === 'PGRST202') throw new Error('The updated lesson access rules are awaiting a server update. Please try again after the update is complete.');
+    throw error;
+  }
+  return new Map((data ?? []).map(row => [row.lesson_id, row]));
 }
 export async function getAvailableEducationLevels(): Promise<EducationLevelRow[]> {
   const { data, error } = await getSupabase().from('education_levels').select('code,name,sort_order')
@@ -82,12 +79,10 @@ export async function updateLearnerLevel(code: EducationLevelCode): Promise<void
 export async function getCurriculum(): Promise<Topic[]> {
   const userId = await requireUserId();
   const client = getSupabase();
-  const [profile, subjectsResult, topicResult, access, previewEnabled] = await Promise.all([
+  const [profile, subjectsResult, topicResult] = await Promise.all([
     getLearnerProfile(),
     client.from('subjects').select('id,title,code'),
     client.from('topics').select('id,education_level_code,subject_id,title,description,sort_order,published,created_at').order('sort_order'),
-    hasAccess(),
-    canPreviewUnpublishedContent(),
   ]);
   if (subjectsResult.error) throw subjectsResult.error;
   if (topicResult.error) throw topicResult.error;
@@ -105,6 +100,7 @@ export async function getCurriculum(): Promise<Topic[]> {
   if (lessonError) throw lessonError;
   const lessons = lessonData ?? [];
   const lessonIds = lessons.map((lesson) => lesson.id);
+  const access = await getLessonAccess(lessonIds);
   let completionRows: { lesson_id: string; completed_at: string; verified_attempt_id: string | null }[] = [];
   let activityRows: { lesson_id: string; last_activity_at: string }[] = [];
   if (lessonIds.length) {
@@ -131,7 +127,7 @@ export async function getCurriculum(): Promise<Topic[]> {
       const lastActivityAt = activity.get(lesson.id) ?? legacy.get(lesson.id) ?? null;
       return {
         id: lesson.id, topicId: lesson.topic_id, title: lesson.title, lessonNumber: lesson.lesson_number,
-        isFree: lesson.is_free, isLocked: !lesson.is_free && !access && !(previewEnabled && !lesson.published),
+        isFree: access.get(lesson.id)?.is_free === true, isLocked: access.get(lesson.id)?.can_access !== true,
         status: lessonState({ completed: completedAt !== null, lastActivityAt }), completedAt, lastActivityAt, hasLegacyCompletion: legacy.has(lesson.id),
       };
     });
@@ -153,11 +149,12 @@ export async function getTopic(id: string): Promise<Topic | null> {
 export async function getLessonContent(id: string): Promise<LessonContentResult> {
   await requireUserId();
   const client = getSupabase();
-  const previewEnabled = await canPreviewUnpublishedContent();
   const { data: lesson, error } = await client.from('lessons').select('id,topic_id,title,lesson_number,is_free,published,created_at').eq('id', id).maybeSingle();
   if (error) throw error;
   if (!lesson) return { kind: 'not_found' };
-  if (!lesson.is_free && !(previewEnabled && !lesson.published) && !(await hasAccess())) return { kind: 'locked', lesson };
+  const access = (await getLessonAccess([id])).get(id);
+  if (!access?.can_access) return { kind: 'locked', lesson };
+  lesson.is_free = access.is_free;
   const { data: content, error: contentError } = await client.from('lesson_content').select('lesson_id,notes_md,summary_md,updated_at').eq('lesson_id', id).maybeSingle();
   if (contentError) throw contentError;
   return content ? { kind: 'available', lesson, content } : { kind: 'unavailable', lesson };
@@ -165,11 +162,10 @@ export async function getLessonContent(id: string): Promise<LessonContentResult>
 export async function getQuestions(lessonId: string, attemptId?: string): Promise<QuestionsResult> {
   const userId = await requireUserId();
   const client = getSupabase();
-  const previewEnabled = await canPreviewUnpublishedContent();
   const { data: lesson, error: lessonError } = await client.from('lessons').select('id,is_free,published').eq('id', lessonId).maybeSingle();
   if (lessonError) throw lessonError;
   if (!lesson) return { kind: 'empty' };
-  if (!lesson.is_free && !(previewEnabled && !lesson.published) && !(await hasAccess())) return { kind: 'locked' };
+  if (!(await getLessonAccess([lessonId])).get(lessonId)?.can_access) return { kind: 'locked' };
   let attemptQuestionIds: string[] | null = null;
   if (attemptId) {
     const { data: attempt, error: attemptError } = await client.from('quiz_attempts')

@@ -2,6 +2,14 @@
 
 Updated 26 December 2026. Branch: `codex/approved-native-design`. This document distinguishes automated evidence from device acceptance. A checked item means it was executed; unchecked items remain outstanding.
 
+## Owner acceptance and final follow-up
+
+On 26 December 2026 the owner reported physical testing of the latest APK linked above and approved the redesigned UI/UX and MVP learner experience. This is recorded as owner acceptance, not an additional agent screenshot run. The requested final follow-up is original launcher/startup branding and the new Form 1 access policy. Those changes need one consolidated signed APK after approval; the previous download does not contain them.
+
+Final preparation/status: [MVP checkpoint](MVP-FINAL-CHECKPOINT.md), [branding](BRANDING.md), [backup and migration rehearsal](MVP-BACKUP-STATUS.md), [content ingestion](CONTENT-INGESTION.md). Existing learner layouts/interactions are preserved. All published Mathematics content is free after the pending policy migration; only the opening lesson/quiz in each other pilot subject is free. The new client uses server access metadata, so migration deployment must precede release of its APK.
+
+The owner requires renewed explicit approval before production migrations, a further EAS build, or merging PR #2. Facebook remains disabled. No further build was consumed during final preparation. Detailed tests/asset inspection below describe the previous acceptance build unless explicitly marked as final follow-up.
+
 ## Build and environment
 
 - APK download: [KlassMate acceptance APK](https://expo.dev/artifacts/eas/Gm9ot9tONGIsAq-NlJ3tLLVoROSIs3I6cqCeMnCdRrY.apk). [Finished EAS build](https://expo.dev/accounts/shaunmosss/projects/KlassMate/builds/275bb278-5caf-4a2d-9226-80313cd818f8), source commit `110bb6eecaeacc8796bc3bec7db5e196f2aefa9b`, version `1.0.0` / code `1`. Cloud Gradle release assembly and downloaded APK verification passed.
@@ -54,7 +62,7 @@ The forward deployment must stop if the backup/restore verification fails, if th
 - [x] Hosted baseline workflow passed on 26 December for all five subjects: signup, 3/4 full scores, 1/1 missed-set retries, refresh, sign-out/in persistence and learner isolation. Both temporary test learners were removed. This used the existing three-argument RPC, not the new subset overload.
 - [ ] Hosted exact one-question subset workflow after migration.
 - [x] New APK cloud build and artifact verification: official package/label, release mode, matching signing certificate, embedded JS bundle, official backend and OTA disabled.
-- [ ] Actual Android UI journey and screenshot comparison.
+- [x] Owner reports physical-device testing and accepts the redesigned MVP UI/UX. New branding/access changes still await a consolidated APK and device confirmation.
 
 Local database tests execute all five opening subjects, four-question quizzes, pause/resume, immutable answers, 2/4 full result and 2/2 retry, exact one-question retry, duplicate-request handling, unchanged original score, one completion, account isolation and upgrade preservation. These are PostgreSQL/PGlite tests; they do not establish native UI behaviour or hosted Auth behaviour.
 
@@ -124,7 +132,7 @@ Actual native screenshots, keyboard/safe-area behaviour, process restart and phy
 
 The static preview includes demonstration learners, extra lessons and subscription details. Only genuine authorised content appears in the app. Review notes may show the complete source lesson rather than the preview's short excerpt. Teacher/content approval remains separate from UI acceptance.
 
-## Current backup blocker
+## Historical backup blocker before the final follow-up
 
 The fresh backup could not connect with the CLI temporary database login. Full TLS verification succeeded after configuring the documented Supabase CA, but the session pooler rejected that login with `EINVALIDUSERINFO`. The direct database hostname did not resolve. No migration was applied. A database-password-authenticated backup is required; do not paste the password into chat.
 
@@ -134,7 +142,7 @@ From local PowerShell in the app directory:
 .\scripts\backup-official-database.ps1 -PostgresBin .\tmp\native-pg17\pgsql\bin -RootCertificate C:\Users\ADMIN\Desktop\Projects\Klassmate\KlassMate\tmp\design-review\supabase-ca.crt
 ```
 
-Then provide the resulting protected backup directory path. Archive verification, a complete native restore and schema/data comparison must pass before the migration. `scripts/prepare-retry-upgrade.mjs` prepares the forward transaction for the verified schema hash. Its wrong-schema rejection, replay rejection and row-preservation checks passed separately in isolated PGlite. That result does not verify a hosted backup.
+The owner subsequently provided a fresh backup at `C:\Users\ADMIN\.klassmate-backups\20261226-150110`. See the current backup/rehearsal status linked above. Archive verification, a complete native restore and schema/data comparison must pass before the migration. `scripts/prepare-retry-upgrade.mjs` prepares the forward transaction for the verified schema hash. Its wrong-schema rejection, replay rejection and row-preservation checks passed separately in isolated PGlite. That result does not verify a hosted backup.
 
 Until migration deployment, full quizzes and ordinary missed-set retries work. The exact single-question practice action reports that the server update is pending. Subscription transitions and physical-phone acceptance are still unverified.
 

@@ -7,11 +7,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { LearnerProvider, useLearner } from '@/hooks/learner-provider';
 import { useTheme } from '@/hooks/use-theme';
+import { StartupTransition } from '@/components/learner/startup-transition';
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false }, mutations: { retry: 0 } } });
 function Navigation() {
   const { scheme, user, ready } = useLearner(); const t = useTheme();
-  useEffect(() => { if (ready) void SplashScreen.hideAsync(); }, [ready]);
   useEffect(() => { void SystemUI.setBackgroundColorAsync(t.background).catch(() => {}); }, [t.background]);
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   if (!ready) return null;
@@ -36,6 +36,5 @@ export default function RootLayout() {
     PlusJakartaSans_600SemiBold: require('@expo-google-fonts/plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf'),
     PlusJakartaSans_700Bold: require('@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf'),
   });
-  if (!loaded && !error) return null;
-  return <QueryClientProvider client={queryClient}><LearnerProvider fontsLoaded={loaded}><Navigation /></LearnerProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><LearnerProvider fontsLoaded={loaded}><StartupTransition fontsReady={loaded || !!error}><Navigation /></StartupTransition></LearnerProvider></QueryClientProvider>;
 }
