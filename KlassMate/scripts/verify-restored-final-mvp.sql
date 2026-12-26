@@ -78,4 +78,3 @@ begin
 end; $final_checks$;
 rollback;
 select 'native_final_math_subscription_subset_history_checks_passed' as result;
-

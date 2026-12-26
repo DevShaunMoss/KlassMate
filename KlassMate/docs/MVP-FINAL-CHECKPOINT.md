@@ -26,7 +26,7 @@ Retry migration `20261224000000` remains absent on production at task start. `sc
 
 Prior build and API tests are recorded in the Android acceptance document; approval is owner's report, not a new agent screenshot run. Final branding/access build has not been requested or consumed.
 
-Final release review packet: `docs/MVP-FINAL-RELEASE.md`. CI for `e655e29` passed. Final archive inspection: 132 files / 1,315,729 bytes, no authored curriculum/default starter artwork/secrets/backups. Independent access/startup review found no material issues. Do not start EAS or apply production SQL until approval.
+Final release review packet: `docs/MVP-FINAL-RELEASE.md`. CI for `e655e29` passed. Final archive inspection: 133 files / 1,321,077 bytes, no authored curriculum/default starter artwork/secrets/backups. Independent access/startup review found no material issues. Do not start EAS or apply production SQL until approval.
 
 
 Final rehearsal complete: transaction `16851d7271ebd2bc85eb44de4fe06db29000da9c8a5f03b8f9d29d8489142cbd`, post-schema `857caea3867ceb6ebfcba79b5285243dcc03bf4aecc6e51a89407fa25056012b`. Native old-client/five-subject and new access/subset/history checks PASS; all fixtures rolled back. Resume next by obtaining explicit production migration + one free EAS build approval; revalidate schema/backup freshness, deploy the exact reviewed SQL, then build once. Keep PR #2 draft pending separate merge approval.
